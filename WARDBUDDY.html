@@ -1,0 +1,4587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Ward Round</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ==========================================================================
+   DESIGN TOKENS & ADAPTIVE CLINICAL PALETTE
+   ========================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #eef2f6;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --accent: #0d7377;
+  --accent-fg: #ffffff;
+  --accent-soft: #e0f2f1;
+  --amber-bg: #fef3c7;
+  --amber-fg: #92400e;
+  --amber-line: #fcd34d;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --warn: #d97706;
+  --mort: #475569;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 22px 48px rgba(15, 23, 42, 0.24);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1116;
+    --card: #131c24;
+    --surface: #18232d;
+    --surface-2: #1f2d3a;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --line: #263543;
+    --line-strong: #344759;
+    --accent: #2dd4bf;
+    --accent-fg: #042f2e;
+    --accent-soft: #13383a;
+    --amber-bg: #3b2a0c;
+    --amber-fg: #fcd34d;
+    --amber-line: #78350f;
+    --danger: #f87171;
+    --danger-soft: #3b1518;
+    --ok: #4ade80;
+    --ok-soft: #123622;
+    --warn: #fbbf24;
+    --mort: #cbd5e1;
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.72);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b1116;
+  --card: #131c24;
+  --surface: #18232d;
+  --surface-2: #1f2d3a;
+  --fg: #f1f5f9;
+  --muted: #94a3b8;
+  --line: #263543;
+  --line-strong: #344759;
+  --accent: #2dd4bf;
+  --accent-fg: #042f2e;
+  --accent-soft: #13383a;
+  --amber-bg: #3b2a0c;
+  --amber-fg: #fcd34d;
+  --amber-line: #78350f;
+  --danger: #f87171;
+  --danger-soft: #3b1518;
+  --ok: #4ade80;
+  --ok-soft: #123622;
+  --warn: #fbbf24;
+  --mort: #cbd5e1;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.72);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   GLOBAL RESET & MOBILE KEYBOARD SAFETY
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  min-height: 100%;
+  overflow-x: clip;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 45;
+  background: var(--card);
+}
+
+button, input, textarea, select { font: inherit; color: inherit; max-width: 100%; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Strict 16px floor on form inputs so mobile browsers never auto-zoom */
+input, textarea, select { font-size: 16px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  input, textarea, select { font-size: 13px; }
+}
+
+.wrap {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+}
+
+/* ==========================================================================
+   COMPACT STICKY TOP BAR (~44px) & WARD PILL BAR
+   ========================================================================== */
+.appbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 35;
+  width: 100%;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.brand-row h1 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.sync-pill.synced i { background: var(--ok); }
+.sync-pill.saving i { background: var(--warn); }
+.sync-pill.err i { background: var(--danger); }
+.sync-pill.err { color: var(--danger); }
+
+.top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  min-height: 30px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(13, 115, 119, 0.28);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-badge:hover { filter: brightness(0.96); }
+.user-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* High-contrast, viewport-aligned More menu */
+.menu { position: relative; }
+.menu summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  min-height: 30px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu summary::-webkit-details-marker { display: none; }
+.menu .panel {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right, 10px));
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  z-index: 80;
+  width: min(290px, calc(100vw - 20px));
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.menu .panel button {
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.menu .panel button:hover { background: var(--surface-2); }
+.menu .panel button.danger { color: var(--danger); }
+.menu .panel .m-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+}
+.menu .panel .m-sep { height: 1px; background: var(--line); margin: 3px 4px; }
+
+/* Compact pill-style horizontal ward & folder tabs (34px height) */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px 0 6px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 4px 9px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.tab small {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--surface-2);
+  border-radius: 5px;
+  padding: 0 5px;
+  color: var(--muted);
+}
+.tab:hover { background: var(--surface); color: var(--fg); }
+.tab[aria-selected="true"] {
+  background: var(--accent-soft);
+  border-color: rgba(13, 115, 119, 0.25);
+  color: var(--accent);
+}
+.tab[aria-selected="true"] small {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.tab.mort[aria-selected="true"] {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--mort);
+}
+.tab.mort[aria-selected="true"] small {
+  background: var(--mort);
+  color: var(--card);
+}
+.tab.add { border: 1px dashed var(--line-strong); color: var(--muted); }
+.tab.drop {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tab-sep { flex: 0 0 1px; height: 18px; background: var(--line); margin: 0 2px; }
+.addward-in {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--accent);
+  background: var(--card);
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-height: 34px;
+  height: 34px;
+  width: 150px;
+}
+
+/* ==========================================================================
+   BUTTONS & SHARED CONTROLS
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 9px;
+  padding: 6px 11px;
+  min-height: 34px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.btn:hover { background: var(--surface); }
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: var(--shadow-sm);
+}
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.primary[disabled] { opacity: 0.45; cursor: not-allowed; }
+.btn.danger { color: var(--danger); border-color: rgba(220, 38, 38, 0.3); background: var(--danger-soft); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--fg); }
+.btn.sm { padding: 4px 9px; min-height: 30px; font-size: 11.5px; border-radius: 8px; }
+
+.icon-x {
+  background: none;
+  border: none;
+  color: var(--muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.icon-x:hover { background: var(--surface-2); color: var(--danger); }
+
+.mono { font-family: var(--font-mono); }
+
+/* ==========================================================================
+   TIER 1: HIGH-DENSITY WARD CENSUS LIST & RECORD FOLDERS
+   ========================================================================== */
+main {
+  padding-top: 10px;
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+}
+
+.ward-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ward-title-group { min-width: 0; flex: 1; }
+
+#wardName {
+  width: 100%;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 2px 6px;
+  margin-left: -6px;
+}
+#wardName:hover { border-color: var(--line-strong); }
+#wardName:focus { border-color: var(--accent); background: var(--card); outline: none; }
+
+.ward-sub {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.census-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Dense Collapsed Ward Census Card */
+.pt-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.pt-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+.pt-card.dragging { opacity: 0.4; }
+
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  user-select: none;
+  flex-shrink: 0;
+}
+.drag-handle:hover { background: var(--surface); color: var(--fg); }
+
+.pt-tap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 8px 10px 8px 2px;
+}
+.pt-tap.rec-tap { padding-left: 11px; }
+
+.bed-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.bed-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 38px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 3px 6px;
+  line-height: 1.08;
+}
+.bed-tile small { font-size: 8px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.85; }
+.bed-tile b { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; margin-top: 1px; }
+
+.outlier-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+  border: 1px solid var(--amber-line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.pt-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pt-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pt-name.unnamed { color: var(--muted); font-weight: 600; }
+
+.pt-subrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  line-height: 1.2;
+}
+
+.pt-hn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pt-bk-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+.pt-dx {
+  font-size: 12px;
+  line-height: 1.28;
+  color: var(--fg);
+  opacity: 0.88;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 1px;
+}
+.pt-dx.empty-dx { color: var(--muted); font-style: italic; opacity: 0.8; }
+
+.pt-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.prog-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.prog-badge.complete {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: rgba(22, 163, 74, 0.3);
+}
+
+.date-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.chev-right { width: 15px; height: 15px; stroke: var(--muted); flex-shrink: 0; }
+
+/* Compact Floating Quick-Add Patient Button */
+.fab-add {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right, 14px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 15px;
+  min-height: 40px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border: none;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(13, 115, 119, 0.34);
+}
+.fab-add:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+.empty-state {
+  background: var(--card);
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.empty-state b { display: block; font-size: 0.96rem; color: var(--fg); margin-bottom: 4px; }
+
+.footer-note {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   TIER 2: FULL-SCREEN 4-TAB PATIENT WORKSPACE (HIGH DENSITY)
+   ========================================================================== */
+.workspace-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.ws-header {
+  flex-shrink: 0;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.ws-topbar {
+  max-width: 860px;
+  margin: 0 auto;
+  height: 44px;
+  padding: 0 max(10px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ws-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 4px 9px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+  flex-shrink: 0;
+}
+.ws-back:hover { background: var(--surface-2); }
+
+.ws-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+.ws-heading h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-heading p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-done {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border: none;
+  border-radius: 8px;
+  padding: 4px 11px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Segmented 4-Tab Bar inside Patient Workspace */
+.seg-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 max(10px, env(safe-area-inset-left, 0px)) 6px;
+}
+.seg-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  background: var(--surface-2);
+  padding: 3px;
+  border-radius: 10px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  padding: 4px 3px;
+  min-height: 29px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.seg-btn[aria-selected="true"] {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.seg-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.ws-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px max(10px, env(safe-area-inset-left, 0px)) calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.ws-container {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Compact Sub-Cards inside Patient Workspace */
+.card-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.field-grid.single-col { grid-template-columns: 1fr; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.field > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.field input,
+.field textarea,
+.field select,
+.inline-input {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 6px 9px;
+  min-height: 36px;
+  color: var(--fg);
+  line-height: 1.3;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.inline-input:focus {
+  border-color: var(--accent);
+  background: var(--card);
+  outline: none;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 44px;
+  max-height: 165px;
+  line-height: 1.35;
+}
+
+/* Outlier Physical Location Box */
+.outlier-box {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.outlier-box .field > span { color: var(--amber-fg); }
+.outlier-box input { background: var(--card); border-color: var(--amber-line); min-height: 34px; padding: 5px 8px; }
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.q-chip {
+  border: 1px solid var(--amber-line);
+  background: var(--card);
+  color: var(--amber-fg);
+  border-radius: 6px;
+  padding: 2px 8px;
+  min-height: 26px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.q-chip:hover { filter: brightness(0.96); }
+
+/* Horizontal AI Diagnosis & WHO ICD-10 Pills */
+.icd-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.icd-active-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.icd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  border-radius: 7px;
+  padding: 2px 6px 2px 8px;
+  font-size: 11.5px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(13, 115, 119, 0.32);
+  color: var(--fg);
+}
+.icd-chip b { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
+.icd-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ai-strip-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ai-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ai-strip-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ai-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 1px;
+}
+.ai-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 29px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-pill.dx {
+  background: var(--card);
+  border: 1px solid rgba(13, 115, 119, 0.35);
+  color: var(--accent);
+}
+.ai-pill.code {
+  background: var(--card);
+  border: 1px dashed var(--line-strong);
+  color: var(--fg);
+}
+.ai-pill b { font-family: var(--font-mono); color: var(--accent); }
+
+.spin {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Plans Tab Checklist */
+.add-bar { display: flex; gap: 6px; align-items: stretch; }
+.add-bar input { flex: 1 1 auto; }
+
+.plan-list { display: flex; flex-direction: column; }
+.plan-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.plan-row:last-child { border-bottom: none; }
+.plan-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+.plan-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.plan-row span { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.plan-row.done span { text-decoration: line-through; color: var(--muted); }
+.plan-meta { font-size: 10px; color: var(--muted); font-weight: 600; }
+
+/* Workup Tab: Bookings, Photos, Files */
+.booking-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.booking-card input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+.booking-info { flex: 1 1 auto; min-width: 0; }
+.booking-name { font-weight: 700; font-size: 12.5px; line-height: 1.25; }
+.booking-card.done .booking-name { text-decoration: line-through; color: var(--muted); }
+.booking-sub { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; font-size: 11px; color: var(--muted); align-items: center; }
+.date-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 7px;
+}
+.photo-tile {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+.photo-tile button.thumb {
+  border: none;
+  background: none;
+  padding: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 3px 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.photo-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.file-meta { flex: 1 1 auto; min-width: 0; }
+.file-title { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-size { font-size: 10.5px; color: var(--muted); font-family: var(--font-mono); }
+
+/* Outcome & Audit Tab */
+.outcome-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.out-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 9px 10px;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+.out-action-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.out-action-btn strong { font-size: 12.5px; color: var(--fg); }
+.out-action-btn span { font-size: 10.5px; color: var(--muted); line-height: 1.25; }
+
+.audit-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.audit-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.audit-entry:last-child { border-bottom: none; }
+.audit-entry span { font-size: 12px; line-height: 1.3; }
+.audit-entry time { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.audit-actor {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0 5px;
+  border-radius: 4px;
+  margin-right: 4px;
+}
+
+/* ==========================================================================
+   MODAL SHEETS (OUTCOME FORM, A4 PDF VIEWER, TEAM WORKSPACE, LIGHTBOX)
+   ========================================================================== */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(9, 14, 20, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+.sheet {
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 16px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.sheet.wide { width: min(840px, 100%); }
+
+.sh-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.sh-head h2 { margin: 0; font-size: 0.98rem; font-weight: 800; }
+.sh-head p { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
+
+.sh-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sh-foot {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.choice {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  border-radius: 9px;
+  padding: 7px 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+.choice small { display: block; font-weight: 500; font-size: 10px; color: var(--muted); margin-top: 1px; }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.choice.mort[aria-pressed="true"] { border-color: var(--mort); background: var(--surface-2); color: var(--mort); }
+
+.followup-card {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.radios { display: flex; gap: 6px; flex-wrap: wrap; }
+.radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.radios input { accent-color: var(--accent); }
+
+/* In-App A4 Clinical PDF Preview */
+.pdf-stage { background: #cbd5e1; padding: 10px; }
+:root[data-theme="dark"] .pdf-stage { background: #090e13; }
+.a4-doc {
+  background: #ffffff;
+  color: #0f172a;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 18px 16px;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.a4-banner { background: #0d7377; color: #ffffff; padding: 10px 12px; border-radius: 4px; }
+.a4-banner.mort { background: #334155; }
+.a4-banner h3 { margin: 0; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.a4-banner p { margin: 2px 0 0; font-size: 11px; opacity: 0.9; }
+.a4-demo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.a4-cell small { display: block; font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+.a4-cell b { font-size: 12px; color: #0f172a; }
+.a4-sec { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+.a4-sec-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0d7377; margin-bottom: 2px; }
+.a4-banner.mort ~ div .a4-sec-lbl { color: #334155; }
+.a4-sec-val { font-size: 12px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.a4-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; padding-top: 12px; }
+.a4-line { border-top: 1px solid #64748b; padding-top: 4px; font-size: 10px; color: #475569; }
+
+/* Record Folder Summary Definition List */
+.sum-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 10px; margin: 0; }
+@media (max-width: 480px) { .sum-dl { grid-template-columns: 1fr; gap: 1px; } .sum-dl dd { margin-bottom: 5px; } }
+.sum-dl dt { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.sum-dl dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.32; }
+
+/* Monthly Stats Hub */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; }
+.stat-tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; box-shadow: var(--shadow-sm); }
+.stat-tile small { display: block; font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.stat-tile b { display: block; font-family: var(--font-mono); font-size: 1.15rem; font-weight: 800; color: var(--accent); margin-top: 2px; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.stats-table th, .stats-table td { text-align: left; padding: 6px 7px; border-bottom: 1px solid var(--line); }
+.stats-table th { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+.stats-table td.num { font-family: var(--font-mono); font-weight: 700; text-align: right; }
+
+/* Toast & Drag Ghost */
+#toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 95;
+  background: var(--fg);
+  color: var(--bg);
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  max-width: min(92vw, 420px);
+  box-shadow: var(--shadow-lg);
+}
+
+.ghost-drag {
+  position: fixed;
+  z-index: 98;
+  pointer-events: none;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+/* ==========================================================================
+   ENTRY PASSCODE LOCK SCREEN & CLINICIAN ROSTER
+   ========================================================================== */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.lock-card {
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  width: min(410px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 16px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.lock-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.lock-card h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.lock-card p { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.lock-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lock-input:focus { border-color: var(--accent); background: var(--card); outline: none; }
+.lock-err { color: var(--danger); font-size: 11.5px; font-weight: 700; margin: 0; }
+
+.roster-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.roster-chip {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: 8px;
+  padding: 5px 9px;
+  min-height: 32px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.12s ease;
+}
+.roster-chip small {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--card);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.roster-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.roster-chip[aria-pressed="true"] small {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.roster-chip.add-new { border-style: dashed; color: var(--accent); }
+.new-user-box {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+body.locked { overflow: hidden; }
+body.locked > *:not(#lockScreen) { visibility: hidden; pointer-events: none; }
+</style>
+</head>
+<body class="locked">
+
+<!-- Entry Passcode Lock Screen + Clinician Sign-In -->
+<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </div>
+    <div>
+      <h2 id="lockTitle">Ward Round Sign-In</h2>
+      <p>Select your clinician profile and enter the ward passcode for full accountability.</p>
+    </div>
+    <form id="lockForm" style="display:flex;flex-direction:column;gap:12px" autocomplete="off" novalidate>
+      <div class="field">
+        <span>Who is signing in?</span>
+        <div class="roster-grid" id="lockRosterList"></div>
+      </div>
+      <div class="new-user-box" id="lockNewUserBox" hidden>
+        <div class="field">
+          <span>Clinician Name</span>
+          <input id="lockNewName" placeholder="e.g. Dr Ndlovu" maxlength="60" autocomplete="off">
+        </div>
+        <div class="field">
+          <span>Role</span>
+          <select id="lockNewRole">
+            <option value="Consultant">Consultant</option>
+            <option value="Registrar">Registrar</option>
+            <option value="Medical Officer" selected>Medical Officer</option>
+            <option value="Community Service MO">Community Service MO</option>
+            <option value="Intern">Intern</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="btn ghost sm" id="lockCancelNewUser">Cancel</button>
+          <button type="button" class="btn primary sm" id="lockSaveNewUser">Save & Select</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Ward Passcode</span>
+        <input type="password" id="lockInput" class="lock-input" placeholder="Passcode" aria-label="Ward passcode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      </div>
+      <p class="lock-err" id="lockErr" hidden>Incorrect passcode or clinician not selected.</p>
+      <button type="submit" id="lockSubmit" class="btn primary" style="width:100%">Unlock Ward Round</button>
+    </form>
+  </div>
+</div>
+
+<!-- Immediate Synchronous Passcode + Clinician Gate Script -->
+<script>
+(function initLockGate() {
+  const PASSCODE = "AWE";
+  const LOCK_KEY = "wardround-unlocked";
+  const USER_KEY = "wardround-active-user";
+  const ROSTER_LOCAL_KEY = "wardround-roster-local";
+  const DEFAULT_ROSTER = [
+    { id: "usr-edries", name: "Dr Edries", role: "Medical Officer", ts: 1 }
+  ];
+
+  let unlockedMemory = false;
+  let selectedUserId = "";
+  let addingNewUser = false;
+
+  const normalizeCode = raw => String(raw == null ? "" : raw).replace(/[\s\u200B-\u200D\uFEFF]/g, "").toUpperCase();
+  const escHtml = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+  const shortRole = r => ({
+    "Consultant": "Consultant",
+    "Registrar": "Reg",
+    "Medical Officer": "MO",
+    "Community Service MO": "CSMO",
+    "Intern": "Intern"
+  }[r] || r || "Clinician");
+
+  window.getLocalRoster = function getLocalRoster() {
+    const map = {};
+    DEFAULT_ROSTER.forEach(u => { map[u.id] = { ...u }; });
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROSTER_LOCAL_KEY) || "{}");
+      if (saved && typeof saved === "object") {
+        Object.keys(saved).forEach(k => {
+          if (k === "usr-mitha") return;
+          if (saved[k] && saved[k].name) map[k] = saved[k];
+        });
+      }
+    } catch (e) {}
+    return Object.values(map)
+      .filter(u => !u.del && u.id !== "usr-mitha")
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  };
+
+  window.upsertLocalRosterUser = function upsertLocalRosterUser(userObj) {
+    if (!userObj || !userObj.id || !userObj.name || userObj.id === "usr-mitha") return;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(ROSTER_LOCAL_KEY) || "{}"); } catch (e) {}
+    saved[userObj.id] = userObj;
+    try { localStorage.setItem(ROSTER_LOCAL_KEY, JSON.stringify(saved)); } catch (e) {}
+  };
+
+  window.getCurrentClinician = function getCurrentClinician() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(USER_KEY) || localStorage.getItem(USER_KEY) || "null");
+      if (raw && raw.name && raw.id !== "usr-mitha") return raw;
+    } catch (e) {}
+    return (window.__activeClinician && window.__activeClinician.id !== "usr-mitha") ? window.__activeClinician : null;
+  };
+
+  window.setCurrentClinician = function setCurrentClinician(u) {
+    if (!u || !u.name || u.id === "usr-mitha") return;
+    const clean = {
+      id: u.id || ("usr-" + Date.now()),
+      name: String(u.name).slice(0, 60),
+      role: String(u.role || "Medical Officer").slice(0, 40)
+    };
+    window.__activeClinician = clean;
+    selectedUserId = clean.id;
+    try { sessionStorage.setItem(USER_KEY, JSON.stringify(clean)); } catch (e) {}
+    try { localStorage.setItem(USER_KEY, JSON.stringify(clean)); } catch (e) {}
+    if (typeof window.onClinicianChanged === "function") window.onClinicianChanged(clean);
+  };
+
+  window.formatClinicianBadge = function formatClinicianBadge(u) {
+    if (!u || !u.name) return "Dr Edries (MO)";
+    return `${u.name} (${shortRole(u.role)})`;
+  };
+
+  function readUnlocked() {
+    if (unlockedMemory) return true;
+    try { return window.sessionStorage && sessionStorage.getItem(LOCK_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function writeUnlocked(state) {
+    unlockedMemory = state;
+    try {
+      if (!window.sessionStorage) return;
+      if (state) sessionStorage.setItem(LOCK_KEY, "1");
+      else sessionStorage.removeItem(LOCK_KEY);
+    } catch (e) {}
+  }
+
+  window.renderLockRoster = function renderLockRoster() {
+    const listEl = document.getElementById("lockRosterList");
+    if (!listEl) return;
+    const roster = (typeof window.getMergedRoster === "function") ? window.getMergedRoster() : window.getLocalRoster();
+    const cur = window.getCurrentClinician();
+    if (!selectedUserId || !roster.some(r => r.id === selectedUserId)) {
+      if (cur && roster.some(r => r.id === cur.id)) selectedUserId = cur.id;
+      else if (roster.length) selectedUserId = roster[0].id;
+    }
+    listEl.innerHTML = roster.map(u => `
+      <button type="button" class="roster-chip" data-pick-user="${escHtml(u.id)}" aria-pressed="${selectedUserId === u.id}">
+        <span>${escHtml(u.name)}</span>
+        <small>${escHtml(shortRole(u.role))}</small>
+      </button>
+    `).join("") + `<button type="button" class="roster-chip add-new" id="lockToggleNewUser">+ Add new user</button>`;
+  };
+
+  window.unlockApp = function unlockApp() {
+    const roster = (typeof window.getMergedRoster === "function") ? window.getMergedRoster() : window.getLocalRoster();
+    const chosen = roster.find(u => u.id === selectedUserId) || window.getCurrentClinician() || roster[0];
+    if (chosen) window.setCurrentClinician(chosen);
+
+    writeUnlocked(true);
+    document.body.classList.remove("locked");
+    const screen = document.getElementById("lockScreen");
+    const err = document.getElementById("lockErr");
+    const inp = document.getElementById("lockInput");
+    if (screen) { screen.hidden = true; screen.style.display = "none"; }
+    if (err) err.hidden = true;
+    if (inp) inp.value = "";
+  };
+
+  window.lockApp = function lockApp() {
+    writeUnlocked(false);
+    document.body.classList.add("locked");
+    const screen = document.getElementById("lockScreen");
+    const err = document.getElementById("lockErr");
+    const inp = document.getElementById("lockInput");
+    window.renderLockRoster();
+    if (screen) { screen.hidden = false; screen.style.display = "flex"; }
+    if (err) err.hidden = true;
+    if (inp) { inp.value = ""; setTimeout(() => inp.focus(), 40); }
+  };
+
+  function handleUnlockAttempt(e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("lockInput");
+    const err = document.getElementById("lockErr");
+    const roster = (typeof window.getMergedRoster === "function") ? window.getMergedRoster() : window.getLocalRoster();
+    const chosen = roster.find(u => u.id === selectedUserId) || window.getCurrentClinician();
+    if (!chosen) {
+      if (err) { err.textContent = "Please select or add your clinician name above."; err.hidden = false; }
+      return;
+    }
+    if (normalizeCode(inp ? inp.value : "") === PASSCODE) {
+      window.unlockApp();
+    } else {
+      if (err) { err.textContent = "Incorrect passcode. Please try again."; err.hidden = false; }
+      if (inp) { inp.focus(); inp.select(); }
+    }
+  }
+
+  const form = document.getElementById("lockForm");
+  const btn = document.getElementById("lockSubmit");
+  const inp = document.getElementById("lockInput");
+  const err = document.getElementById("lockErr");
+  const rosterList = document.getElementById("lockRosterList");
+  const newUserBox = document.getElementById("lockNewUserBox");
+
+  if (rosterList) {
+    rosterList.addEventListener("click", e => {
+      const pick = e.target.closest("[data-pick-user]");
+      if (pick) {
+        selectedUserId = pick.dataset.pickUser;
+        addingNewUser = false;
+        if (newUserBox) newUserBox.hidden = true;
+        if (err) err.hidden = true;
+        window.renderLockRoster();
+        if (inp) inp.focus();
+        return;
+      }
+      if (e.target.closest("#lockToggleNewUser")) {
+        addingNewUser = !addingNewUser;
+        if (newUserBox) newUserBox.hidden = !addingNewUser;
+        if (addingNewUser) {
+          const nm = document.getElementById("lockNewName");
+          if (nm) setTimeout(() => nm.focus(), 30);
+        }
+      }
+    });
+  }
+
+  const cancelNewBtn = document.getElementById("lockCancelNewUser");
+  if (cancelNewBtn) {
+    cancelNewBtn.addEventListener("click", () => {
+      addingNewUser = false;
+      if (newUserBox) newUserBox.hidden = true;
+    });
+  }
+
+  const saveNewBtn = document.getElementById("lockSaveNewUser");
+  if (saveNewBtn) {
+    saveNewBtn.addEventListener("click", () => {
+      const nmIn = document.getElementById("lockNewName");
+      const rlIn = document.getElementById("lockNewRole");
+      const name = String(nmIn ? nmIn.value : "").trim();
+      const role = String(rlIn ? rlIn.value : "Medical Officer").trim();
+      if (!name) {
+        if (err) { err.textContent = "Enter your name (e.g. Dr Ndlovu)."; err.hidden = false; }
+        if (nmIn) nmIn.focus();
+        return;
+      }
+      const newUser = {
+        id: "usr-" + Math.random().toString(36).slice(2, 9),
+        name: name.slice(0, 60),
+        role: role.slice(0, 40),
+        ts: Date.now()
+      };
+      window.upsertLocalRosterUser(newUser);
+      if (typeof window.registerCloudRosterUser === "function") window.registerCloudRosterUser(newUser);
+      selectedUserId = newUser.id;
+      window.setCurrentClinician(newUser);
+      if (nmIn) nmIn.value = "";
+      addingNewUser = false;
+      if (newUserBox) newUserBox.hidden = true;
+      if (err) err.hidden = true;
+      window.renderLockRoster();
+      if (inp) inp.focus();
+    });
+  }
+
+  if (form) form.addEventListener("submit", handleUnlockAttempt);
+  if (btn) btn.addEventListener("click", handleUnlockAttempt);
+  if (inp) {
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" || e.keyCode === 13) handleUnlockAttempt(e); });
+    inp.addEventListener("input", () => { if (err && !err.hidden) err.hidden = true; });
+  }
+
+  window.renderLockRoster();
+  if (readUnlocked() && window.getCurrentClinician()) window.unlockApp();
+  else if (inp) setTimeout(() => inp.focus(), 40);
+})();
+</script>
+
+<!-- Compact Sticky App Bar -->
+<header class="appbar">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand-row">
+        <h1>Ward Round</h1>
+        <span class="sync-pill" id="sync"><i></i><span id="syncTxt">Connecting…</span></span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="user-badge" id="activeUserBadge" title="Switch or manage clinicians">
+          <span id="activeUserLabel">Dr Edries (MO)</span>
+        </button>
+        <details class="menu" id="menu">
+          <summary aria-label="More options">More ▾</summary>
+          <div class="panel">
+            <button type="button" id="mSwitchUser">Switch / Manage users <span class="m-meta" id="mUserVal">Dr Edries</span></button>
+            <div class="m-sep"></div>
+            <button type="button" id="mNewDay">New day: clear ticked plans</button>
+            <button type="button" id="mClearWardTicked">Clear ticked in current ward</button>
+            <button type="button" id="mResetWards">Order wards (MER, C1, SSW, OUTLIERS)</button>
+            <div class="m-sep"></div>
+            <button type="button" id="mTeam">Team workspace <span class="m-meta" id="mTeamVal"></span></button>
+            <button type="button" id="mTheme">Theme <span class="m-meta" id="mThemeVal">Auto</span></button>
+            <div class="m-sep"></div>
+            <button type="button" id="mExport">Export full JSON backup</button>
+            <button type="button" id="mImport">Import JSON backup</button>
+            <div class="m-sep"></div>
+            <button type="button" id="mLock" class="danger">Lock screen</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Wards, folders and stats"></nav>
+  </div>
+</header>
+
+<!-- Tier 1: Clean Ward Census & Record Folders -->
+<main class="wrap">
+  <div id="loading" class="empty-state">Connecting to shared ward workspace…</div>
+  <div id="emptyApp" class="empty-state" hidden>
+    <b>No wards configured</b>
+    Load the default ward layout (MER, C1, SSW, OUTLIERS).
+    <div style="margin-top:14px"><button type="button" class="btn primary" id="firstWard">Load default wards</button></div>
+  </div>
+
+  <section id="wardArea" hidden>
+    <div class="ward-header">
+      <div class="ward-title-group">
+        <input id="wardName" aria-label="Ward name">
+        <p class="ward-sub" id="wardSub"></p>
+      </div>
+      <button type="button" class="btn primary sm" id="topAddPt">+ Patient</button>
+    </div>
+    <div class="census-list" id="list"></div>
+  </section>
+
+  <section id="folderArea" hidden>
+    <div class="ward-header">
+      <div class="ward-title-group">
+        <h2 style="margin:0;font-size:1.3rem;font-weight:800" id="folderTitle"></h2>
+        <p class="ward-sub" id="folderSub"></p>
+      </div>
+    </div>
+    <div class="census-list" id="folderList"></div>
+  </section>
+
+  <section id="statsArea" hidden></section>
+  <p class="footer-note" id="privacy"></p>
+</main>
+
+<!-- Floating Quick-Add Patient Button -->
+<button type="button" class="fab-add" id="fabAddPt" hidden>+ Patient</button>
+
+<!-- Tier 2: Full-Screen 4-Tab Patient Workspace -->
+<div class="workspace-overlay" id="patientWorkspace" hidden role="dialog" aria-modal="true" aria-labelledby="wsPatientTitle"></div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="importInput" accept=".json,application/json" hidden>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="galleryInput" accept="image/*" multiple hidden>
+<input type="file" id="docInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp,application/*" multiple hidden>
+
+<div id="sheetRoot"></div>
+<div id="toast" role="status" hidden></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  collection
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// ---------- Constants & Utilities ----------
+const LOCAL_KEY = "wardround-v3";
+const OLD_KEYS = ["wardround-v2", "wardround-v1"];
+const UI_KEY = "wardround-ui";
+const DEFAULT_WARDS = [
+  { id: "ward-mer", name: "MER", pos: 0 },
+  { id: "ward-c1", name: "C1", pos: 1 },
+  { id: "ward-ssw", name: "SSW", pos: 2 },
+  { id: "ward-outliers", name: "OUTLIERS", pos: 3 }
+];
+const WARD_PRIORITY = { MER: 0, C1: 1, SSW: 2, OUTLIERS: 3 };
+const QUICK_OUTLIER_LOCS = ["Surg B2", "Ortho C3", "Gynae", "Trauma", "Medical B1"];
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[m]));
+
+const CODE_RE = /^[A-TV-Z]\d{2}(\.[0-9A-Z]{1,4})?$/;
+const DATE_RE = /^\d{4}-\d\d-\d\d$/;
+const MONTH_RE = /^\d{4}-\d\d$/;
+const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+const idOk = s => typeof s === "string" && /^[\w-]{1,40}$/.test(s);
+const icdKey = c => c.replace(".", "_");
+const clone = o => JSON.parse(JSON.stringify(o));
+const pad = n => String(n).padStart(2, "0");
+
+const iso = off => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + (off || 0));
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+};
+const currentMonthStr = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+};
+const fmtMonthLabel = ym => {
+  if (!MONTH_RE.test(ym || "")) return ym || "";
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+};
+const fd = s => DATE_RE.test(s || "")
+  ? new Date(s + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+  : "";
+const fmtTs = ts => {
+  if (!ts) return "";
+  try { return new Date(ts).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  catch (e) { return ""; }
+};
+const fmtBytes = bytes => {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+};
+
+function merge(t, s) {
+  for (const k in s) {
+    const v = s[k];
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      t[k] = merge(t[k] && typeof t[k] === "object" ? t[k] : {}, v);
+    } else {
+      t[k] = v;
+    }
+  }
+  return t;
+}
+
+const STATUS = ["active", "discharged", "transferred", "demised", "archived"];
+const KIND = {
+  discharged: { tab: "Discharged", title: "Discharged", one: "Discharge summary", dateLbl: "Discharged", sub: "Patients discharged home. Tap any record to view or download its A4 PDF summary." },
+  transferred: { tab: "Transferred", title: "Transferred", one: "Transfer summary", dateLbl: "Transferred", sub: "Patients transferred to another ward or hospital." },
+  demised: { tab: "Mortality", title: "Mortality", one: "Mortality summary", dateLbl: "Died", sub: "Mortality records with cause of death and preventability review." },
+  archived: { tab: "Archived", title: "Archived (Audit Trail)", one: "Archived patient record", dateLbl: "Archived", sub: "Zero permanent deletion — archived records remain traceable and restorable." }
+};
+
+// ---------- Auto-Resize Textareas & Mobile Focus Scroll ----------
+function autoSizeTextarea(ta) {
+  if (!ta || ta.tagName !== "TEXTAREA") return;
+  ta.style.height = "auto";
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, 76), 220) + "px";
+}
+
+document.addEventListener("focusin", e => {
+  const el = e.target;
+  if (!el || !el.matches || !el.matches("input, textarea, select") || el.id === "lockInput") return;
+  if (el.tagName === "TEXTAREA") autoSizeTextarea(el);
+  setTimeout(() => {
+    if (document.activeElement === el) {
+      try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (err) {}
+    }
+  }, 220);
+});
+
+document.addEventListener("input", e => {
+  if (e.target && e.target.tagName === "TEXTAREA") autoSizeTextarea(e.target);
+});
+
+// ---------- Application State ----------
+let W = {};
+let P = {};
+let R = {}; // Shared Team Roster { [userId]: { id, name, role, del, ts } }
+const folderOpen = new Set();
+
+// Full-Screen Workspace State
+let activePatientId = null;
+let wsTab = "clinical"; // 'clinical' | 'plans' | 'workup' | 'outcome'
+
+let db = null;
+let authUser = null;
+let phase = "boot";
+let appId = typeof __app_id !== "undefined" ? __app_id : "ward-round-app";
+let teamId = "general-ward";
+let unsubWards = null;
+let unsubPatients = null;
+let unsubRoster = null;
+let offline = false;
+let errored = false;
+let saveOk = true;
+let wcount = 0;
+
+const got = { wards: false, patients: false };
+const pend = {};
+const inflight = new Set();
+const timers = {};
+const fresh = new Set();
+
+let LOCAL = { W: {}, P: {} };
+let active = null;
+let folder = null;
+let statsMonth = currentMonthStr();
+let themePref = "auto";
+let renderLater = false;
+let bootT = null;
+let sheet = null;
+let drag = null;
+let pendingAttachPid = null;
+
+function getInitialTeamId() {
+  const hash = window.location.hash.replace(/^#/, "").trim();
+  if (hash && /^[\w-]{2,32}$/.test(hash)) return hash.toLowerCase();
+  try {
+    const u = JSON.parse(localStorage.getItem(UI_KEY) || "{}");
+    if (u.teamId && /^[\w-]{2,32}$/.test(u.teamId)) return u.teamId.toLowerCase();
+  } catch (e) {}
+  return "general-ward";
+}
+teamId = getInitialTeamId();
+
+// ---------- Data Cleaning & Normalization ----------
+function mapOf(raw, max, build) {
+  const out = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    Object.keys(raw).slice(0, max).forEach(k => {
+      const r = build(k, raw[k]);
+      if (r) out[r.key] = r.val;
+    });
+  }
+  return out;
+}
+
+const cleanCodes = raw => mapOf(raw, 40, (k, x) =>
+  x && typeof x.code === "string" && CODE_RE.test(x.code)
+    ? { key: icdKey(x.code), val: { code: x.code, desc: str(x.desc, 140), del: !!x.del } }
+    : null
+);
+
+const cleanFactors = raw => mapOf(raw, 60, (k, x) =>
+  idOk(k) && x && typeof x === "object"
+    ? { key: k, val: { text: str(x.text, 300), del: !!x.del, ts: Number.isFinite(x.ts) ? x.ts : 0 } }
+    : null
+);
+
+const cleanFollowUps = raw => mapOf(raw, 30, (k, x) => {
+  if (!idOk(k) || !x || typeof x !== "object") return null;
+  const date = DATE_RE.test(x.date || "") ? x.date : "";
+  const section = str(x.section || x.clinic || "", 120);
+  const plan = str(x.plan, 2000);
+  if (!date && !section && !plan && !x.del) return null;
+  return { key: k, val: { date, section, plan, del: !!x.del, ts: Number.isFinite(x.ts) ? x.ts : 0 } };
+});
+
+const cleanBookings = raw => mapOf(raw, 80, (k, x) => {
+  if (!idOk(k) || !x || typeof x !== "object") return null;
+  const label = str(x.label || x.exam || x.title, 120).trim();
+  if (!label && !x.del) return null;
+  return {
+    key: k,
+    val: {
+      label: label || "Investigation",
+      date: DATE_RE.test(x.date || "") ? x.date : "",
+      note: str(x.note, 200),
+      done: !!x.done,
+      del: !!x.del,
+      addedBy: str(x.addedBy, 80),
+      completedBy: str(x.completedBy, 80),
+      ts: Number.isFinite(x.ts) ? x.ts : 0
+    }
+  };
+});
+
+const isSafeDataUrl = u => typeof u === "string" && /^data:[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(u);
+
+const cleanPhotos = raw => mapOf(raw, 30, (k, x) => {
+  if (!idOk(k) || !x || typeof x !== "object") return null;
+  if (!x.del && !isSafeDataUrl(x.dataUrl)) return null;
+  return { key: k, val: { caption: str(x.caption, 120), dataUrl: x.del ? "" : str(x.dataUrl, 680000), del: !!x.del, uploadedBy: str(x.uploadedBy, 80), ts: Number.isFinite(x.ts) ? x.ts : 0 } };
+});
+
+const cleanFiles = raw => mapOf(raw, 30, (k, x) => {
+  if (!idOk(k) || !x || typeof x !== "object") return null;
+  const name = str(x.name, 140).trim();
+  if (!x.del && (!name || !isSafeDataUrl(x.dataUrl))) return null;
+  return { key: k, val: { name: name || "attachment", mime: str(x.mime, 90) || "application/octet-stream", size: Number.isFinite(x.size) ? x.size : 0, dataUrl: x.del ? "" : str(x.dataUrl, 750000), del: !!x.del, uploadedBy: str(x.uploadedBy, 80), ts: Number.isFinite(x.ts) ? x.ts : 0 } };
+});
+
+const cleanAudit = raw => mapOf(raw, 250, (k, x) => {
+  if (!idOk(k) || !x || typeof x !== "object") return null;
+  const text = str(x.text, 260).trim();
+  return text ? { key: k, val: { text, actor: str(x.actor, 80), ts: Number.isFinite(x.ts) ? x.ts : 0 } } : null;
+});
+
+function cleanOutcome(o) {
+  o = o && typeof o === "object" ? o : {};
+  return {
+    type: STATUS.includes(o.type) ? o.type : "",
+    date: DATE_RE.test(o.date) ? o.date : "",
+    time: /^\d\d:\d\d$/.test(o.time) ? o.time : "",
+    wardName: str(o.wardName, 80),
+    dest: str(o.dest, 150),
+    dept: str(o.dept, 100),
+    doctor: str(o.doctor, 100),
+    reason: str(o.reason, 1500),
+    done: str(o.done, 6000),
+    result: str(o.result, 4000),
+    followDate: DATE_RE.test(o.followDate) ? o.followDate : "",
+    reviewPlan: str(o.reviewPlan, 3000),
+    followUps: cleanFollowUps(o.followUps),
+    cause: str(o.cause, 1500),
+    preventable: ["yes", "no", "unsure"].includes(o.preventable) ? o.preventable : "",
+    recordedBy: str(o.recordedBy, 80),
+    codes: cleanCodes(o.codes),
+    factors: cleanFactors(o.factors)
+  };
+}
+
+function cleanWard(id, raw) {
+  return raw && typeof raw === "object"
+    ? { id, name: str(raw.name, 80) || "Ward", pos: Number.isFinite(raw.pos) ? raw.pos : 0 }
+    : null;
+}
+
+function cleanPatient(id, raw) {
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    id,
+    wardId: idOk(raw.wardId) ? raw.wardId : "",
+    outlierWard: str(raw.outlierWard, 80),
+    status: STATUS.includes(raw.status) ? raw.status : "active",
+    admitted: DATE_RE.test(raw.admitted) ? raw.admitted : "",
+    bed: str(raw.bed, 12),
+    name: str(raw.name, 80),
+    surname: str(raw.surname, 80),
+    hosp: str(raw.hosp, 30),
+    dx: str(raw.dx, 1500),
+    problems: str(raw.problems, 4000),
+    plans: mapOf(raw.plans, 200, (k, x) =>
+      idOk(k) && x && typeof x === "object"
+        ? { key: k, val: { text: str(x.text, 300), done: !!x.done, del: !!x.del, addedBy: str(x.addedBy, 80), completedBy: str(x.completedBy, 80), ts: Number.isFinite(x.ts) ? x.ts : 0 } }
+        : null
+    ),
+    bookings: cleanBookings(raw.bookings),
+    photos: cleanPhotos(raw.photos),
+    files: cleanFiles(raw.files),
+    icd: cleanCodes(raw.icd),
+    audit: cleanAudit(raw.audit),
+    outcome: cleanOutcome(raw.outcome),
+    createdBy: str(raw.createdBy, 80),
+    lastEditedBy: str(raw.lastEditedBy, 80),
+    createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+    updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now()
+  };
+}
+
+const docOut = p => ({
+  wardId: p.wardId,
+  outlierWard: p.outlierWard || "",
+  status: p.status,
+  admitted: p.admitted,
+  bed: p.bed,
+  name: p.name,
+  surname: p.surname,
+  hosp: p.hosp,
+  dx: p.dx,
+  problems: p.problems,
+  plans: p.plans,
+  bookings: p.bookings,
+  photos: p.photos,
+  files: p.files,
+  icd: p.icd,
+  audit: p.audit,
+  outcome: p.outcome,
+  createdBy: p.createdBy || "",
+  lastEditedBy: p.lastEditedBy || "",
+  createdAt: p.createdAt || Date.now(),
+  updatedAt: Date.now()
+});
+
+const actorLabel = () => {
+  const u = typeof window.getCurrentClinician === "function" ? window.getCurrentClinician() : null;
+  return u ? window.formatClinicianBadge(u) : "Dr Edries (MO)";
+};
+
+function updateClinicianUi() {
+  const u = typeof window.getCurrentClinician === "function" ? window.getCurrentClinician() : null;
+  const lbl = $("#activeUserLabel");
+  const mVal = $("#mUserVal");
+  if (lbl) lbl.textContent = u ? window.formatClinicianBadge(u) : "Dr Edries (MO)";
+  if (mVal) mVal.textContent = u ? u.name : "Dr Edries";
+}
+window.onClinicianChanged = () => {
+  updateClinicianUi();
+  if (typeof render === "function") render();
+};
+updateClinicianUi();
+
+const wardOrderRank = w => {
+  const upper = String(w.name || "").trim().toUpperCase();
+  return Object.prototype.hasOwnProperty.call(WARD_PRIORITY, upper) ? WARD_PRIORITY[upper] : 100 + (w.pos || 0);
+};
+const isOutlierWard = wid => String((W[wid] && W[wid].name) || "").trim().toUpperCase() === "OUTLIERS";
+const wardDisplayLabel = p => {
+  const base = (W[p.wardId] && W[p.wardId].name) || "";
+  if (isOutlierWard(p.wardId) && (p.outlierWard || "").trim()) return `${base} (${p.outlierWard.trim()})`;
+  return base;
+};
+
+const wardsList = () => Object.values(W).sort((a, b) => (wardOrderRank(a) - wardOrderRank(b)) || (a.pos - b.pos) || (a.id < b.id ? -1 : 1));
+const patientsOf = wid => Object.values(P).filter(p => p.status === "active" && p.wardId === wid);
+const folderOf = k => Object.values(P).filter(p => p.status === k).sort((a, b) => (b.outcome.date || "").localeCompare(a.outcome.date || ""));
+
+const plansOf = p => Object.entries(p.plans || {}).filter(([, x]) => x && !x.del).map(([id, x]) => ({ id, text: x.text, done: !!x.done, addedBy: x.addedBy || "", completedBy: x.completedBy || "", ts: x.ts || 0 })).sort((a, b) => a.ts - b.ts);
+const bookingsOf = p => Object.entries(p.bookings || {}).filter(([, x]) => x && !x.del).map(([id, x]) => ({ id, label: x.label, date: x.date || "", note: x.note || "", done: !!x.done, addedBy: x.addedBy || "", completedBy: x.completedBy || "", ts: x.ts || 0 })).sort((a, b) => {
+  if (a.done !== b.done) return a.done ? 1 : -1;
+  if (a.date && b.date && a.date !== b.date) return a.date.localeCompare(b.date);
+  if (a.date && !b.date) return -1;
+  if (!a.date && b.date) return 1;
+  return a.ts - b.ts;
+});
+const photosOf = p => Object.entries(p.photos || {}).filter(([, x]) => x && !x.del && isSafeDataUrl(x.dataUrl)).map(([id, x]) => ({ id, caption: x.caption || "Photo", dataUrl: x.dataUrl, uploadedBy: x.uploadedBy || "", ts: x.ts || 0 })).sort((a, b) => a.ts - b.ts);
+const filesOf = p => Object.entries(p.files || {}).filter(([, x]) => x && !x.del && isSafeDataUrl(x.dataUrl)).map(([id, x]) => ({ id, name: x.name, mime: x.mime, size: x.size, dataUrl: x.dataUrl, uploadedBy: x.uploadedBy || "", ts: x.ts || 0 })).sort((a, b) => a.ts - b.ts);
+const auditOf = p => Object.entries(p.audit || {}).filter(([, x]) => x && x.text).map(([id, x]) => ({ id, text: x.text, actor: x.actor || "", ts: x.ts || 0 })).sort((a, b) => b.ts - a.ts);
+
+const followUpsOf = o => {
+  const mapEntries = Object.entries((o && o.followUps) || {})
+    .filter(([, x]) => x && !x.del && (x.date || (x.section && x.section.trim()) || (x.plan && x.plan.trim())))
+    .map(([id, x]) => ({ id, date: x.date || "", section: x.section || "", plan: x.plan || "", ts: x.ts || 0 }))
+    .sort((a, b) => a.ts - b.ts);
+  if (mapEntries.length) return mapEntries;
+  if (o && (o.followDate || (o.reviewPlan && o.reviewPlan.trim()))) {
+    return [{ id: "legacy-fu", date: o.followDate || "", section: "", plan: o.reviewPlan || "", ts: 0 }];
+  }
+  return [];
+};
+
+const codesOf = m => Object.values(m || {}).filter(x => x && !x.del).map(x => ({ code: x.code, desc: x.desc || "" }));
+const icdOf = p => codesOf(p.icd);
+const fullName = p => [p.name, p.surname].filter(Boolean).join(" ");
+
+function parseBedKey(bedRaw) {
+  const s = String(bedRaw || "").trim();
+  if (!s) return { empty: true, num: Number.MAX_SAFE_INTEGER, suffix: "", raw: "" };
+  const match = s.match(/^0*(\d+)(.*)$/);
+  if (match) {
+    return { empty: false, num: parseInt(match[1], 10), suffix: (match[2] || "").trim().toLowerCase(), raw: s.toLowerCase() };
+  }
+  return { empty: false, num: Number.MAX_SAFE_INTEGER - 1, suffix: s.toLowerCase(), raw: s.toLowerCase() };
+}
+
+const bedSort = (a, b) => {
+  const ka = parseBedKey(a.bed), kb = parseBedKey(b.bed);
+  if (ka.empty && kb.empty) return (fullName(a) || "").localeCompare(fullName(b) || "", undefined, { sensitivity: "base" });
+  if (ka.empty) return 1;
+  if (kb.empty) return -1;
+  if (ka.num !== kb.num) return ka.num - kb.num;
+  if (ka.suffix !== kb.suffix) return ka.suffix.localeCompare(kb.suffix, undefined, { numeric: true, sensitivity: "base" });
+  return ka.raw.localeCompare(kb.raw, undefined, { numeric: true, sensitivity: "base" });
+};
+
+const ward = () => W[active];
+
+// ---------- Local Storage & UI Persistence ----------
+(function loadLocal() {
+  for (const k of [LOCAL_KEY, ...OLD_KEYS]) {
+    try {
+      const j = JSON.parse(localStorage.getItem(k));
+      if (j && j.W && j.P) {
+        Object.keys(j.W).forEach(id => { const w = cleanWard(id, j.W[id]); if (w) LOCAL.W[id] = w; });
+        Object.keys(j.P).forEach(id => { const p = cleanPatient(id, j.P[id]); if (p) LOCAL.P[id] = p; });
+        if (Object.keys(LOCAL.W).length || Object.keys(LOCAL.P).length) return;
+      }
+    } catch (e) {}
+  }
+})();
+
+try {
+  const u = JSON.parse(localStorage.getItem(UI_KEY) || "{}");
+  active = u.active || null;
+  folder = (KIND[u.folder] || u.folder === "stats") ? u.folder : null;
+  if (["auto", "light", "dark"].includes(u.theme)) themePref = u.theme;
+} catch (e) {}
+
+function applyTheme() {
+  if (themePref === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", themePref);
+  const el = $("#mThemeVal");
+  if (el) el.textContent = { auto: "Auto", light: "Light", dark: "Dark" }[themePref] || "Auto";
+}
+applyTheme();
+
+function saveUi() {
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ active, folder, teamId, theme: themePref })); } catch (e) {}
+}
+
+function saveLocal() {
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ W, P })); saveOk = true; }
+  catch (e) { saveOk = false; drawPrivacy(); }
+}
+
+function fixActive() {
+  if (!W[active]) {
+    const w = wardsList()[0];
+    if (w) active = w.id;
+    else if (phase === "live") active = null;
+  }
+}
+
+// ---------- Firebase Shared Cloud Sync ----------
+const wardsColRef = () => collection(db, "artifacts", appId, "public", "data", `wards_${teamId}`);
+const wardDocRef = wid => doc(db, "artifacts", appId, "public", "data", `wards_${teamId}`, wid);
+const patientsColRef = () => collection(db, "artifacts", appId, "public", "data", `patients_${teamId}`);
+const patientDocRef = pid => doc(db, "artifacts", appId, "public", "data", `patients_${teamId}`, pid);
+const rosterColRef = () => collection(db, "artifacts", appId, "public", "data", `roster_${teamId}`);
+const rosterDocRef = uidKey => doc(db, "artifacts", appId, "public", "data", `roster_${teamId}`, uidKey);
+
+window.getMergedRoster = function getMergedRoster() {
+  const map = {};
+  (typeof window.getLocalRoster === "function" ? window.getLocalRoster() : []).forEach(u => { map[u.id] = { ...u }; });
+  Object.values(R).forEach(u => {
+    if (u && u.id && u.id !== "usr-mitha" && u.name) {
+      if (u.del) delete map[u.id];
+      else map[u.id] = { ...u };
+    }
+  });
+  return Object.values(map).filter(u => !u.del && u.id !== "usr-mitha").sort((a, b) => (a.ts || 0) - (b.ts || 0));
+};
+
+window.registerCloudRosterUser = function registerCloudRosterUser(userObj) {
+  if (!userObj || !userObj.id || !userObj.name || userObj.id === "usr-mitha") return;
+  R[userObj.id] = { ...userObj };
+  if (typeof window.upsertLocalRosterUser === "function") window.upsertLocalRosterUser(userObj);
+  if (db && authUser) {
+    dbw(setDoc(rosterDocRef(userObj.id), { name: userObj.name, role: userObj.role, del: !!userObj.del, ts: userObj.ts || Date.now() }));
+  }
+};
+
+window.deactivateRosterUser = function deactivateRosterUser(userId) {
+  if (!userId || userId === "usr-edries") return;
+  const existing = R[userId] || (typeof window.getMergedRoster === "function" ? window.getMergedRoster().find(u => u.id === userId) : null);
+  const deactivated = {
+    id: userId,
+    name: (existing && existing.name) || "Removed User",
+    role: (existing && existing.role) || "Medical Officer",
+    del: true,
+    ts: (existing && existing.ts) || Date.now()
+  };
+  R[userId] = deactivated;
+  if (typeof window.upsertLocalRosterUser === "function") window.upsertLocalRosterUser(deactivated);
+  if (db && authUser) {
+    dbw(setDoc(rosterDocRef(userId), { name: deactivated.name, role: deactivated.role, del: true, ts: deactivated.ts }));
+  }
+  const cur = typeof window.getCurrentClinician === "function" ? window.getCurrentClinician() : null;
+  if (cur && cur.id === userId) {
+    const fallback = window.getMergedRoster()[0];
+    if (fallback && typeof window.setCurrentClinician === "function") window.setCurrentClinician(fallback);
+  }
+  if (typeof window.renderLockRoster === "function") window.renderLockRoster();
+  if (sheet && sheet.mode === "users") drawUsersSheet();
+};
+
+function onRoster(snap) {
+  if (snap.metadata.fromCache && snap.empty && Object.keys(R).length) return;
+  const seen = new Set();
+  snap.docs.forEach(d => {
+    if (d.id === "usr-mitha") return;
+    const raw = d.data();
+    if (raw && raw.name) {
+      const u = { id: d.id, name: str(raw.name, 60), role: str(raw.role || "Medical Officer", 40), del: !!raw.del, ts: Number.isFinite(raw.ts) ? raw.ts : 0 };
+      R[d.id] = u;
+      if (typeof window.upsertLocalRosterUser === "function") window.upsertLocalRosterUser(u);
+      seen.add(d.id);
+    }
+  });
+  Object.keys(R).forEach(id => { if (!seen.has(id)) delete R[id]; });
+  if (typeof window.renderLockRoster === "function") window.renderLockRoster();
+  if (sheet && sheet.mode === "users") drawUsersSheet();
+}
+
+function refreshSync() {
+  const el = $("#sync"), t = $("#syncTxt");
+  el.className = "sync-pill";
+  if (!db || !authUser) { t.textContent = "This device only"; return; }
+  if (errored) { el.classList.add("err"); t.textContent = "Retrying…"; return; }
+  if (inflight.size || Object.keys(pend).length || wcount > 0) { el.classList.add("saving"); t.textContent = "Saving…"; return; }
+  if (offline) { t.textContent = "Offline"; return; }
+  if (phase !== "live") { t.textContent = "Connecting…"; return; }
+  el.classList.add("synced");
+  t.textContent = "Synced";
+}
+
+function dbw(promise) {
+  wcount++;
+  refreshSync();
+  promise
+    .then(() => { errored = false; })
+    .catch(() => { errored = true; toast("Cloud sync issue — saved locally."); })
+    .finally(() => { wcount--; refreshSync(); });
+}
+
+function schedule(pid, delay) {
+  clearTimeout(timers[pid]);
+  timers[pid] = setTimeout(() => flush(pid), delay);
+  refreshSync();
+}
+
+function patch(pid, partial, auditText) {
+  const p = P[pid];
+  if (!p) return;
+  const who = actorLabel();
+  partial = merge(clone(partial), { lastEditedBy: who });
+  if (auditText) {
+    partial = merge(partial, {
+      audit: { [uid()]: { text: str(auditText, 260), actor: who, ts: Date.now() } }
+    });
+  }
+  merge(p, partial);
+  saveLocal();
+  if (!db || !authUser) return;
+  merge(pend[pid] || (pend[pid] = {}), clone(partial));
+  schedule(pid, 400);
+}
+
+async function flush(pid) {
+  if (inflight.has(pid) || !db || !authUser) return;
+  const p = P[pid];
+  if (!p) { delete pend[pid]; return; }
+  const isNew = fresh.has(pid);
+  if (!isNew && !pend[pid]) return;
+  const data = pend[pid];
+  delete pend[pid];
+  inflight.add(pid);
+  refreshSync();
+
+  try {
+    if (isNew) {
+      await setDoc(patientDocRef(pid), docOut(p));
+      fresh.delete(pid);
+    } else {
+      await updateDoc(patientDocRef(pid), { ...clone(data), updatedAt: Date.now() });
+    }
+    errored = false;
+  } catch (e) {
+    if (e && e.code === "not-found" && !isNew) {
+      await setDoc(patientDocRef(pid), docOut(p));
+    } else {
+      if (data) pend[pid] = merge(clone(data), pend[pid] || {});
+      errored = true;
+      clearTimeout(timers[pid]);
+      timers[pid] = setTimeout(() => flush(pid), 7000);
+    }
+  }
+  inflight.delete(pid);
+  refreshSync();
+  if (pend[pid] && !errored) flush(pid);
+}
+
+function createPatient(p) {
+  const wName = (W[p.wardId] && W[p.wardId].name) || "Ward";
+  const who = actorLabel();
+  p.createdBy = who;
+  p.lastEditedBy = who;
+  p.audit = merge(p.audit || {}, {
+    [uid()]: { text: `Created in ${wName}`, actor: who, ts: Date.now() }
+  });
+  P[p.id] = p;
+  saveLocal();
+  if (db && authUser) { fresh.add(p.id); flush(p.id); }
+}
+
+function archivePatient(id, reason) {
+  const p = P[id];
+  if (!p) return;
+  const wLabel = wardDisplayLabel(p) || "Ward";
+  const who = actorLabel();
+  patch(id, {
+    status: "archived",
+    outcome: { type: "archived", date: iso(0), wardName: wLabel, recordedBy: who, reason: str(reason || "Archived from ward round", 1500) }
+  }, `Archived from ${wLabel} (preserved in audit log)`);
+  if (activePatientId === id) closePatientWorkspace();
+  folderOpen.delete(id);
+}
+
+function createWard(w) {
+  W[w.id] = w;
+  saveLocal();
+  if (db && authUser) dbw(setDoc(wardDocRef(w.id), { name: w.name, pos: w.pos }));
+}
+
+function renameWard(w) {
+  saveLocal();
+  if (db && authUser) dbw(updateDoc(wardDocRef(w.id), { name: w.name }));
+}
+
+function onWards(snap) {
+  if (snap.metadata.fromCache && snap.empty && Object.keys(W).length) return;
+  const seen = new Set();
+  snap.docs.forEach(d => { const w = cleanWard(d.id, d.data()); if (w) { W[d.id] = w; seen.add(d.id); } });
+  Object.keys(W).forEach(id => { if (!seen.has(id)) delete W[id]; });
+  if (!snap.metadata.fromCache) got.wards = true;
+  afterSnap();
+}
+
+function onPatients(snap) {
+  if (snap.metadata.fromCache && snap.empty && Object.keys(P).length) return;
+  const seen = new Set();
+  snap.docs.forEach(d => {
+    const c = cleanPatient(d.id, d.data());
+    if (!c) return;
+    P[d.id] = pend[d.id] ? merge(c, clone(pend[d.id])) : c;
+    seen.add(d.id);
+  });
+  Object.keys(P).forEach(id => {
+    if (!seen.has(id) && !fresh.has(id)) {
+      delete P[id];
+      if (activePatientId === id) activePatientId = null;
+    }
+  });
+  if (!snap.metadata.fromCache) got.patients = true;
+  afterSnap();
+}
+
+function afterSnap() {
+  offline = false;
+  if (phase !== "live" && got.wards && got.patients) {
+    phase = "live";
+    clearTimeout(bootT);
+    migrateLocalIfCloudEmpty();
+    ensureDefaultWards();
+  }
+  fixActive();
+  refreshSync();
+  scheduleRender();
+}
+
+function ensureDefaultWards() {
+  const existingByName = new Map(Object.values(W).map(w => [String(w.name || "").trim().toUpperCase(), w]));
+  let createdAny = false;
+  DEFAULT_WARDS.forEach(def => {
+    const match = existingByName.get(def.name);
+    if (!match) {
+      createWard({ id: def.id, name: def.name, pos: def.pos });
+      createdAny = true;
+    } else if (match.pos !== def.pos) {
+      match.pos = def.pos;
+      saveLocal();
+      if (db && authUser) dbw(updateDoc(wardDocRef(match.id), { pos: def.pos }));
+    }
+  });
+  if (createdAny) fixActive();
+}
+
+function migrateLocalIfCloudEmpty() {
+  if (Object.keys(W).length || Object.keys(P).length) return;
+  if (!Object.keys(LOCAL.W).length && !Object.keys(LOCAL.P).length) return;
+  Object.values(LOCAL.W).forEach(w => createWard(w));
+  Object.values(LOCAL.P).forEach(p => createPatient(p));
+}
+
+function subscribeTeam() {
+  if (unsubWards) { unsubWards(); unsubWards = null; }
+  if (unsubPatients) { unsubPatients(); unsubPatients = null; }
+  if (unsubRoster) { unsubRoster(); unsubRoster = null; }
+  const mv = $("#mTeamVal");
+  if (mv) mv.textContent = teamId;
+
+  if (!db || !authUser) {
+    W = LOCAL.W;
+    P = LOCAL.P;
+    phase = "live";
+    ensureDefaultWards();
+    fixActive();
+    render();
+    return;
+  }
+
+  W = {};
+  P = {};
+  R = {};
+  got.wards = false;
+  got.patients = false;
+  phase = "boot";
+  refreshSync();
+  render();
+
+  clearTimeout(bootT);
+  bootT = setTimeout(() => {
+    if (phase !== "live") { phase = "live"; offline = true; ensureDefaultWards(); render(); }
+  }, 8000);
+
+  const fail = () => {
+    if (phase !== "live") { phase = "live"; offline = true; clearTimeout(bootT); ensureDefaultWards(); render(); }
+  };
+  unsubWards = onSnapshot(wardsColRef(), onWards, fail);
+  unsubPatients = onSnapshot(patientsColRef(), onPatients, fail);
+  unsubRoster = onSnapshot(rosterColRef(), onRoster, () => {});
+  const cur = window.getCurrentClinician();
+  if (cur) window.registerCloudRosterUser(cur);
+}
+
+const typing = () => {
+  const a = document.activeElement;
+  return a && a.matches && a.matches("input, textarea, select") && a.id !== "lockInput";
+};
+
+function scheduleRender() {
+  if (typing() || sheet || drag) { renderLater = true; return; }
+  render();
+}
+
+document.addEventListener("focusout", () => {
+  if (!renderLater) return;
+  setTimeout(() => {
+    if (!typing() && !sheet) { renderLater = false; render(); }
+  }, 150);
+});
+
+// ---------- Gemini AI Clinical Diagnosis & South African WHO ICD-10 Coding ----------
+const apiKey = ""; // Supplied at runtime
+
+async function fetchClinicalAiFromGemini(text, kind, signal) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+  const isCod = kind === "cod";
+  const contextInstruction = isCod
+    ? "Cause of death text (even minimal shorthand like 'sepsis', 'mi', 'pna', 'tb', 'cva', 'aki', 'pe'). List underlying cause first. Provide formal cause-of-death options in diagnosisOptions and accurate WHO ICD-10 (South African Master Industry Table) codes in icdCodes."
+    : "Clinical diagnosis or minimal shorthand text (even 2-3 characters such as 'tb', 'pna', 'ccf', 'dka', 'aki', 'acs', 'htn', 'dm', 'copd', 'ugib', 'cva', 'uti', 'sob', 'pe', 'sepsis', 'ca', or partial terms).";
+
+  const prompt = `You are a South African medical coding assistant specializing in WHO ICD-10 (South African Master Industry Table standards, NOT US ICD-10-CM).
+${contextInstruction}
+
+Input text:
+<<<${text.slice(0, 1200)}>>>
+
+Return a JSON object with two arrays:
+1. "diagnosisOptions": Up to 4 concise, formal clinical ${isCod ? "cause-of-death" : "diagnosis"} options expanding on or specifying the input.
+2. "icdCodes": Up to 4 accurate WHO ICD-10 codes (South African MIT standard) matching the input, listing the primary/underlying condition first. Never use US ICD-10-CM codes.`;
+
+  const payload = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          diagnosisOptions: { type: "ARRAY", items: { type: "STRING" } },
+          icdCodes: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: { code: { type: "STRING" }, desc: { type: "STRING" } },
+              propertyOrdering: ["code", "desc"]
+            }
+          }
+        },
+        propertyOrdering: ["diagnosisOptions", "icdCodes"]
+      }
+    }
+  };
+
+  let attempt = 0;
+  const delays = [1000, 2000, 4000];
+  while (true) {
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal
+      });
+      if (!resp.ok) {
+        if ((resp.status === 429 || resp.status >= 500) && attempt < delays.length) {
+          await new Promise(r => setTimeout(r, delays[attempt++]));
+          continue;
+        }
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const data = await resp.json();
+      const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}");
+      return {
+        diagnosisOptions: Array.isArray(parsed.diagnosisOptions) ? parsed.diagnosisOptions : [],
+        icdCodes: Array.isArray(parsed.icdCodes) ? parsed.icdCodes : []
+      };
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+      if (attempt < delays.length) {
+        await new Promise(r => setTimeout(r, delays[attempt++]));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+function applyDiagnosisOption(currentText, chosenOption) {
+  const cur = (currentText || "").trim();
+  const opt = chosenOption.trim();
+  if (!cur) return opt;
+  const parts = cur.split(/([,\n]+)/);
+  const lastToken = parts[parts.length - 1].trim();
+  if (lastToken.length > 0 && lastToken.length <= 24) {
+    parts[parts.length - 1] = (parts.length > 1 ? " " : "") + opt;
+    return parts.join("").trim();
+  }
+  if (cur.toLowerCase().includes(opt.toLowerCase())) return cur;
+  return cur + ", " + opt;
+}
+
+function IcdBox(o) {
+  const st = { status: "idle", dxOpts: [], sugg: [], q: "", collapsed: false };
+  let timer = null, ctl = null;
+
+  async function run() {
+    const text = o.getText().trim();
+    if (text.length < 2 || st.q === text) return;
+    if (ctl) ctl.abort();
+    ctl = new AbortController();
+    st.status = "loading";
+    st.collapsed = false;
+    draw();
+    try {
+      const res = await fetchClinicalAiFromGemini(text, o.kind, ctl.signal);
+      if (o.getText().trim() !== text) return;
+      st.dxOpts = res.diagnosisOptions.filter(d => typeof d === "string" && d.trim().length > 1).map(d => d.trim().slice(0, 140)).slice(0, 4);
+      st.sugg = res.icdCodes
+        .filter(c => c && typeof c.code === "string" && CODE_RE.test(c.code.trim().toUpperCase()))
+        .map(c => ({ code: c.code.trim().toUpperCase(), desc: String(c.desc || "").slice(0, 120) }))
+        .slice(0, 4);
+      st.q = text;
+      st.status = "done";
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      st.status = "err";
+    }
+    draw();
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (ctl) ctl.abort();
+    const t = o.getText().trim();
+    if (t.length < 2) {
+      st.status = "idle"; st.dxOpts = []; st.sugg = []; st.q = "";
+      draw();
+      return;
+    }
+    timer = setTimeout(run, 500);
+  }
+
+  function addManual(el) {
+    const inp = el.querySelector("[data-manualicd]");
+    const c = inp.value.trim().toUpperCase();
+    if (!CODE_RE.test(c)) {
+      inp.setCustomValidity("Enter a valid WHO ICD-10 code (e.g. J18.9)");
+      inp.reportValidity();
+      setTimeout(() => inp.setCustomValidity(""), 2000);
+      return;
+    }
+    o.add({ code: c, desc: "" });
+    inp.value = "";
+    draw();
+  }
+
+  function draw() {
+    const el = o.el();
+    if (!el) return;
+    const codes = o.getCodes();
+    const haveSet = new Set(codes.map(c => c.code));
+    const sugg = st.sugg.filter(c => !haveSet.has(c.code)).slice(0, 4);
+    const currentText = o.getText().trim();
+    const dxOpts = st.dxOpts.filter(opt => opt.toLowerCase() !== currentText.toLowerCase()).slice(0, 4);
+    let h = "";
+
+    if (codes.length) {
+      h += `<div class="icd-active-list">${codes.map(c =>
+        `<span class="icd-chip" title="${esc(c.code + (c.desc ? " · " + c.desc : ""))}">
+          <b>${esc(c.code)}</b>${c.desc ? `<span>· ${esc(c.desc)}</span>` : ""}
+          <button type="button" class="icon-x" data-rmicd="${esc(c.code)}" aria-label="Remove ${esc(c.code)}">×</button>
+        </span>`
+      ).join("")}</div>`;
+    }
+
+    const hasAi = (dxOpts.length && o.setText) || sugg.length;
+    if (st.status === "loading" || hasAi) {
+      h += `<div class="ai-strip-box">
+        <div class="ai-strip-head">
+          <span class="ai-strip-title">${st.status === "loading" ? `<span class="spin"></span> AI Suggestions…` : `AI Diagnosis & WHO ICD-10`}</span>
+          ${hasAi ? `<button type="button" class="btn ghost sm" data-toggleai style="padding:2px 8px;min-height:28px">${st.collapsed ? "Show" : "Hide"}</button>` : ""}
+        </div>`;
+      if (!st.collapsed && hasAi) {
+        if (dxOpts.length && o.setText) {
+          h += `<div class="ai-pill-row">${dxOpts.map((opt, idx) =>
+            `<button type="button" class="ai-pill dx" data-usedx="${idx}">+ ${esc(opt)}</button>`
+          ).join("")}</div>`;
+        }
+        if (sugg.length) {
+          h += `<div class="ai-pill-row">${sugg.map(c =>
+            `<button type="button" class="ai-pill code" data-addicd="${esc(c.code)}">+ <b>${esc(c.code)}</b> ${esc(c.desc)}</button>`
+          ).join("")}</div>`;
+        }
+      }
+      h += `</div>`;
+    } else if (st.status === "err") {
+      h += `<div style="font-size:12.5px;color:var(--muted)">AI lookup unavailable. <button type="button" class="btn ghost sm" data-retryicd>Retry</button></div>`;
+    } else if (st.status === "idle" && currentText.length >= 2) {
+      h += `<div><button type="button" class="btn ghost sm" data-retryicd>AI Suggest Diagnosis & WHO ICD-10</button></div>`;
+    }
+
+    h += `<div class="add-bar" style="max-width:300px">
+      <input class="inline-input mono" data-manualicd placeholder="Manual ICD-10 (e.g. J18.9)" maxlength="8" style="min-height:40px;padding:8px 12px">
+      <button type="button" class="btn sm" data-addmanual style="min-height:40px">Add</button>
+    </div>`;
+
+    el.innerHTML = h;
+    el.onclick = e => {
+      const t = e.target;
+      if (t.closest("[data-toggleai]")) { st.collapsed = !st.collapsed; draw(); return; }
+      const ud = t.closest("[data-usedx]");
+      if (ud && o.setText) {
+        const chosen = dxOpts[Number(ud.dataset.usedx)];
+        if (chosen) { o.setText(applyDiagnosisOption(o.getText(), chosen)); st.q = ""; run(); }
+        return;
+      }
+      const ai = t.closest("[data-addicd]");
+      if (ai) {
+        const c = st.sugg.find(x => x.code === ai.dataset.addicd);
+        if (c) o.add(c);
+        draw();
+        return;
+      }
+      const ri = t.closest("[data-rmicd]");
+      if (ri) { o.remove(ri.dataset.rmicd); draw(); return; }
+      if (t.closest("[data-retryicd]")) { st.q = ""; run(); return; }
+      if (t.closest("[data-addmanual]")) addManual(el);
+    };
+    el.onkeydown = e => {
+      if (e.key === "Enter" && e.target.matches("[data-manualicd]")) { e.preventDefault(); addManual(el); }
+    };
+  }
+
+  return { schedule, run, draw };
+}
+
+const dxBoxes = {};
+function dxBox(pid) {
+  return dxBoxes[pid] || (dxBoxes[pid] = IcdBox({
+    kind: "dx",
+    getText: () => P[pid] ? P[pid].dx : "",
+    setText: val => {
+      if (!P[pid]) return;
+      patch(pid, { dx: val }, `Diagnosis updated: "${val.slice(0, 80)}"`);
+      const ta = $("#wsDxInput");
+      if (ta) { ta.value = val; autoSizeTextarea(ta); }
+    },
+    getCodes: () => P[pid] ? icdOf(P[pid]) : [],
+    add: c => patch(pid, { icd: { [icdKey(c.code)]: { code: c.code, desc: c.desc || "", del: false } } }, `Added WHO ICD-10 ${c.code}`),
+    remove: code => patch(pid, { icd: { [icdKey(code)]: { del: true } } }, `Removed WHO ICD-10 ${code}`),
+    el: () => $("#wsIcdContainer")
+  }));
+}
+
+// ---------- Photo Compression (max 1200px, quality 0.78) & File Attachments ----------
+function compressImageToDataUrl(file, maxSide = 1200, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Decode failed"));
+      img.onload = () => {
+        let w = img.width || maxSide, h = img.height || maxSide;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        let q = quality, out = canvas.toDataURL("image/jpeg", q);
+        while (out.length > 560000 && q > 0.35) { q -= 0.1; out = canvas.toDataURL("image/jpeg", q); }
+        resolve(out);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.readAsDataURL(file);
+  });
+}
+
+$("#cameraInput").addEventListener("change", async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  const pid = pendingAttachPid;
+  pendingAttachPid = null;
+  if (!pid || !P[pid] || !files.length) return;
+  for (const f of files) {
+    try {
+      const dataUrl = await compressImageToDataUrl(f, 1200, 0.78);
+      const caption = str(f.name.replace(/\.[^.]+$/, ""), 120) || "Investigation photo";
+      patch(pid, { photos: { [uid()]: { caption, dataUrl, del: false, uploadedBy: actorLabel(), ts: Date.now() } } }, `Captured photo (${caption})`);
+      toast("Photo saved & syncing");
+    } catch (err) { toast("Could not process photo"); }
+  }
+  if (activePatientId === pid) renderWorkspace();
+});
+
+$("#galleryInput").addEventListener("change", async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  const pid = pendingAttachPid;
+  pendingAttachPid = null;
+  if (!pid || !P[pid] || !files.length) return;
+  for (const f of files) {
+    try {
+      const dataUrl = await compressImageToDataUrl(f, 1200, 0.78);
+      const caption = str(f.name.replace(/\.[^.]+$/, ""), 120) || "Investigation photo";
+      patch(pid, { photos: { [uid()]: { caption, dataUrl, del: false, uploadedBy: actorLabel(), ts: Date.now() } } }, `Attached photo (${caption})`);
+      toast("Photo attached");
+    } catch (err) { toast("Could not process image"); }
+  }
+  if (activePatientId === pid) renderWorkspace();
+});
+
+$("#docInput").addEventListener("change", async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  const pid = pendingAttachPid;
+  pendingAttachPid = null;
+  if (!pid || !P[pid] || !files.length) return;
+  for (const f of files) {
+    if (f.size > 540000) { toast(`"${f.name}" exceeds 525 KB limit for shared sync.`); continue; }
+    try {
+      const dataUrl = await readFileAsDataUrl(f);
+      if (!isSafeDataUrl(dataUrl)) { toast("Unsupported file format"); continue; }
+      patch(pid, { files: { [uid()]: { name: str(f.name, 140), mime: str(f.type, 90) || "application/octet-stream", size: f.size, dataUrl, del: false, uploadedBy: actorLabel(), ts: Date.now() } } }, `Uploaded file (${f.name})`);
+      toast(`Attached ${f.name}`);
+    } catch (err) { toast(`Could not attach ${f.name}`); }
+  }
+  if (activePatientId === pid) renderWorkspace();
+});
+
+function openPhotoLightbox(pid, photoId) {
+  const p = P[pid];
+  const ph = p && p.photos && p.photos[photoId];
+  if (!ph || ph.del || !isSafeDataUrl(ph.dataUrl)) return;
+  sheet = { mode: "photo", pid, photoId, caption: ph.caption, uploadedBy: ph.uploadedBy, dataUrl: ph.dataUrl };
+  drawPhotoSheet();
+}
+
+function drawPhotoSheet() {
+  $("#sheetRoot").innerHTML = `<div class="scrim" id="oScrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="phTitle">
+      <div class="sh-head">
+        <div style="flex:1;min-width:0">
+          <h2 id="phTitle">${esc(sheet.caption || "Investigation photo")}</h2>
+          <p>${sheet.uploadedBy ? `Uploaded by ${esc(sheet.uploadedBy)}` : "Shared investigation image"}</p>
+        </div>
+        <button type="button" class="icon-x" id="oX" aria-label="Close">×</button>
+      </div>
+      <div class="sh-body">
+        <img src="${sheet.dataUrl}" alt="${esc(sheet.caption || "Photo")}" style="width:100%;max-height:65dvh;object-fit:contain;border-radius:12px;background:var(--surface)">
+      </div>
+      <div class="sh-foot"><button type="button" class="btn primary" id="oCancel">Close</button></div>
+    </div>
+  </div>`;
+}
+
+// ---------- TIER 1: MAIN WARD CENSUS & FOLDERS RENDERING ----------
+const CHEV_RIGHT = '<svg class="chev-right" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+const CHEV_DOWN = '<svg class="chev-right" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+const GRIP = '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="3" r="1.4"/><circle cx="11" cy="3" r="1.4"/><circle cx="5" cy="8" r="1.4"/><circle cx="11" cy="8" r="1.4"/><circle cx="5" cy="13" r="1.4"/><circle cx="11" cy="13" r="1.4"/></svg>';
+
+function render() {
+  renderLater = false;
+  fixActive();
+  const ws = wardsList();
+  const has = ws.length > 0;
+  const loading = phase !== "live" && !has && !folder;
+  const isStats = folder === "stats";
+  const inFolder = !!folder && !isStats;
+
+  $("#loading").hidden = !loading;
+  $("#emptyApp").hidden = loading || has || !!folder;
+  $("#wardArea").hidden = !has || !!folder;
+  $("#folderArea").hidden = !inFolder;
+  $("#statsArea").hidden = !isStats;
+  $("#fabAddPt").hidden = !has || !!folder || !!activePatientId;
+  $("#mClearWardTicked").hidden = !has || !!folder;
+
+  drawTabs();
+  drawPrivacy();
+  refreshSync();
+
+  if (isStats) renderStats();
+  else if (inFolder) renderFolder();
+  else if (has) renderWardCensus();
+
+  if (activePatientId) {
+    if (P[activePatientId]) renderWorkspace();
+    else closePatientWorkspace();
+  }
+}
+
+function drawTabs() {
+  const nav = $("#tabs"), keep = nav.scrollLeft;
+  const wt = w => `<button type="button" class="tab" role="tab" data-ward="${w.id}" aria-selected="${!folder && w.id === active}">${esc(w.name)}<small>${patientsOf(w.id).length}</small></button>`;
+  const fol = k => `<button type="button" class="tab${k === "demised" ? " mort" : ""}" role="tab" data-folder="${k}" aria-selected="${folder === k}">${KIND[k].tab}<small>${folderOf(k).length}</small></button>`;
+  nav.innerHTML = wardsList().map(wt).join("")
+    + `<button type="button" class="tab add" id="addWardBtn">+ Ward</button>`
+    + `<span class="tab-sep"></span>`
+    + ["discharged", "transferred", "demised", "archived"].map(fol).join("")
+    + `<button type="button" class="tab" role="tab" data-folder="stats" aria-selected="${folder === "stats"}">Stats</button>`;
+  nav.scrollLeft = keep;
+}
+
+function drawPrivacy() {
+  const el = $("#privacy");
+  const dateStr = new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  el.textContent = (db && authUser)
+    ? `${dateStr} · Workspace "${teamId}" synced in real time · Immutable audit log`
+    : `${dateStr} · Saved on this device · Immutable audit log`;
+}
+
+function renderWardCensus() {
+  const w = ward();
+  $("#wardName").value = w.name;
+  const pts = patientsOf(w.id).sort(bedSort);
+  $("#wardSub").textContent = `${pts.length} ${pts.length === 1 ? "patient" : "patients"} · Ordered by bed number`;
+
+  const box = $("#list");
+  box.innerHTML = "";
+  if (!pts.length) {
+    box.innerHTML = `<div class="empty-state"><b>No patients in ${esc(w.name)}</b>Tap <b>+ Patient</b> to add a patient to this ward.</div>`;
+    return;
+  }
+
+  pts.forEach(p => {
+    const pl = plansOf(p), n = pl.length, k = pl.filter(x => x.done).length;
+    const nextBk = bookingsOf(p).find(b => !b.done);
+    const showOutlierLoc = isOutlierWard(p.wardId) && (p.outlierWard || "").trim();
+
+    const card = document.createElement("article");
+    card.className = "pt-card";
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <span class="drag-handle" data-grip title="Drag onto another ward pill to move" aria-label="Drag to move ward">${GRIP}</span>
+      <button type="button" class="pt-tap" data-openpt="${p.id}">
+        <span class="bed-col">
+          <span class="bed-tile">
+            <small>BED</small>
+            <b>${esc(p.bed) || "–"}</b>
+          </span>
+          ${showOutlierLoc ? `<span class="outlier-badge" title="Physical ward: ${esc(p.outlierWard)}">${esc(p.outlierWard)}</span>` : ""}
+        </span>
+        <span class="pt-info">
+          <span class="pt-name ${fullName(p) ? "" : "unnamed"}">${esc(fullName(p)) || "New patient"}</span>
+          <span class="pt-subrow">
+            <span class="pt-hn">${p.hosp ? esc(p.hosp) : "No hospital no"}</span>
+            ${nextBk ? `<span class="pt-bk-tag">${esc(nextBk.label)}${nextBk.date ? " · " + esc(fd(nextBk.date)) : ""}</span>` : ""}
+          </span>
+          ${p.dx.trim() ? `<span class="pt-dx">${esc(p.dx.trim())}</span>` : `<span class="pt-dx empty-dx">Tap to enter diagnosis & plans</span>`}
+        </span>
+        <span class="pt-right">
+          ${n ? `<span class="prog-badge ${k === n ? "complete" : ""}">${k}/${n}</span>` : ""}
+          ${CHEV_RIGHT}
+        </span>
+      </button>`;
+    box.appendChild(card);
+  });
+}
+
+// ---------- TIER 2: FULL-SCREEN 4-TAB PATIENT WORKSPACE ----------
+function openPatientWorkspace(pid, initialTab = "clinical") {
+  if (!P[pid]) return;
+  activePatientId = pid;
+  wsTab = initialTab;
+  $("#fabAddPt").hidden = true;
+  renderWorkspace();
+}
+
+function closePatientWorkspace() {
+  activePatientId = null;
+  const wsEl = $("#patientWorkspace");
+  wsEl.hidden = true;
+  wsEl.innerHTML = "";
+  render();
+}
+
+function renderWorkspace() {
+  const p = P[activePatientId];
+  const wsEl = $("#patientWorkspace");
+  if (!p) { closePatientWorkspace(); return; }
+
+  wsEl.hidden = false;
+  const plans = plansOf(p);
+  const donePlans = plans.filter(x => x.done).length;
+  const workupCount = bookingsOf(p).filter(b => !b.done).length + photosOf(p).length + filesOf(p).length;
+  const auditCount = auditOf(p).length;
+  const titleText = [p.bed ? `Bed ${p.bed}` : "", fullName(p) || "New patient"].filter(Boolean).join(" · ");
+  const subText = [wardDisplayLabel(p), p.hosp].filter(Boolean).join(" · ");
+
+  wsEl.innerHTML = `
+    <div class="ws-header">
+      <div class="ws-topbar">
+        <button type="button" class="ws-back" id="wsCloseBtn">← Ward</button>
+        <div class="ws-heading">
+          <h2 id="wsPatientTitle">${esc(titleText)}</h2>
+          <p id="wsPatientSub">${esc(subText)}</p>
+        </div>
+        <button type="button" class="ws-done" id="wsDoneBtn">Done</button>
+      </div>
+      <div class="seg-wrap">
+        <div class="seg-bar" role="tablist" aria-label="Patient record sections">
+          <button type="button" class="seg-btn" role="tab" data-wstab="clinical" aria-selected="${wsTab === "clinical"}">Clinical</button>
+          <button type="button" class="seg-btn" role="tab" data-wstab="plans" aria-selected="${wsTab === "plans"}">Plans${plans.length ? `<span class="seg-count">${donePlans}/${plans.length}</span>` : ""}</button>
+          <button type="button" class="seg-btn" role="tab" data-wstab="workup" aria-selected="${wsTab === "workup"}">Workup${workupCount ? `<span class="seg-count">${workupCount}</span>` : ""}</button>
+          <button type="button" class="seg-btn" role="tab" data-wstab="outcome" aria-selected="${wsTab === "outcome"}">Outcome${auditCount ? `<span class="seg-count">${auditCount}</span>` : ""}</button>
+        </div>
+      </div>
+    </div>
+    <div class="ws-scroll">
+      <div class="ws-container" id="wsBody"></div>
+    </div>`;
+
+  const body = $("#wsBody");
+
+  if (wsTab === "clinical") {
+    const showOutlier = isOutlierWard(p.wardId);
+    body.innerHTML = `
+      <div class="card-panel">
+        <h3 class="panel-label">Location & Identity</h3>
+        <div class="field-grid two-col">
+          <label class="field"><span>Bed number</span><input class="mono" data-wsf="bed" value="${esc(p.bed)}" placeholder="e.g. 8 or 12A" maxlength="12" autocomplete="off"></label>
+          <label class="field"><span>Ward</span><select id="wsWardSel">${wardsList().map(w =>
+            `<option value="${w.id}" ${w.id === p.wardId ? "selected" : ""}>${esc(w.name)}</option>`
+          ).join("")}</select></label>
+        </div>
+        ${showOutlier ? `
+          <div class="outlier-box">
+            <label class="field">
+              <span>Outlier Physical Ward / Location</span>
+              <input data-wsf="outlierWard" id="wsOutlierIn" value="${esc(p.outlierWard || "")}" placeholder="e.g. Surg B2, Ortho C3, Gynae, Trauma, Medical B1" maxlength="80" autocomplete="off">
+            </label>
+            <div class="quick-chips">
+              ${QUICK_OUTLIER_LOCS.map(loc => `<button type="button" class="q-chip" data-setoutlier="${esc(loc)}">${esc(loc)}</button>`).join("")}
+            </div>
+          </div>` : ""}
+        <div class="field-grid two-col">
+          <label class="field"><span>First name</span><input data-wsf="name" value="${esc(p.name)}" placeholder="First name" autocomplete="off"></label>
+          <label class="field"><span>Surname</span><input data-wsf="surname" value="${esc(p.surname)}" placeholder="Surname" autocomplete="off"></label>
+        </div>
+        <div class="field-grid two-col">
+          <label class="field"><span>Hospital number</span><input class="mono" data-wsf="hosp" value="${esc(p.hosp)}" placeholder="e.g. 781919" maxlength="30" autocomplete="off"></label>
+          <label class="field"><span>Date admitted</span><input type="date" data-wsf="admitted" value="${esc(p.admitted)}"></label>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3 class="panel-label">Diagnosis & WHO ICD-10 Coding</h3>
+        <label class="field">
+          <span>Clinical Diagnosis (type shorthand e.g. tb, pna, ccf, dka, aki, htn)</span>
+          <textarea id="wsDxInput" data-wsf="dx" rows="2" placeholder="Enter diagnosis or minimal clinical shorthand…">${esc(p.dx)}</textarea>
+        </label>
+        <div class="icd-wrap" id="wsIcdContainer"></div>
+      </div>
+
+      <div class="card-panel">
+        <h3 class="panel-label">Today's Problems</h3>
+        <label class="field">
+          <span>Active clinical issues</span>
+          <textarea data-wsf="problems" rows="3" placeholder="List active clinical problems…">${esc(p.problems)}</textarea>
+        </label>
+      </div>`;
+
+    body.querySelectorAll("textarea").forEach(autoSizeTextarea);
+    dxBox(p.id).draw();
+  }
+
+  if (wsTab === "plans") {
+    const tickedCount = plans.filter(x => x.done).length;
+    body.innerHTML = `
+      <div class="card-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h3 class="panel-label">Daily Ward Plans (${donePlans}/${plans.length})</h3>
+          ${tickedCount ? `<button type="button" class="btn ghost sm" id="wsClearTickedBtn">Clear ticked plans (${tickedCount})</button>` : ""}
+        </div>
+        <div class="add-bar">
+          <input class="inline-input" id="wsNewPlanIn" placeholder="Add a daily plan, then tap Add or Enter…" maxlength="300">
+          <button type="button" class="btn primary" id="wsAddPlanBtn">Add</button>
+        </div>
+        <div class="plan-list">
+          ${plans.length
+            ? plans.map(x => `
+                <label class="plan-row ${x.done ? "done" : ""}">
+                  <input type="checkbox" data-wsplan="${x.id}" ${x.done ? "checked" : ""}>
+                  <span class="plan-body">
+                    <span>${esc(x.text)}</span>
+                    ${(x.addedBy || x.completedBy) ? `<small class="plan-meta">${x.addedBy ? `Added by ${esc(x.addedBy)}` : ""}${x.done && x.completedBy ? ` · Done by ${esc(x.completedBy)}` : ""}</small>` : ""}
+                  </span>
+                  <button type="button" class="icon-x" data-wsrmplan="${x.id}" aria-label="Remove plan">×</button>
+                </label>`).join("")
+            : `<p style="color:var(--muted);font-size:14px;margin:8px 0">No daily plans added yet.</p>`}
+        </div>
+      </div>`;
+  }
+
+  if (wsTab === "workup") {
+    const bks = bookingsOf(p);
+    const photos = photosOf(p);
+    const files = filesOf(p);
+
+    body.innerHTML = `
+      <div class="card-panel">
+        <h3 class="panel-label">Booked Investigations & Dates</h3>
+        <div class="field-grid two-col">
+          <input class="inline-input" id="wsBookLabel" placeholder="Investigation (e.g. CT, Echo, Ultrasound, Scope)" maxlength="120">
+          <input class="inline-input" type="date" id="wsBookDate" value="${iso(1)}">
+        </div>
+        <div class="add-bar">
+          <input class="inline-input" id="wsBookNote" placeholder="Optional note or department" maxlength="200">
+          <button type="button" class="btn primary" id="wsAddBookBtn">Book</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${bks.length
+            ? bks.map(b => `
+                <div class="booking-card ${b.done ? "done" : ""}">
+                  <input type="checkbox" data-wsbookdone="${b.id}" ${b.done ? "checked" : ""}>
+                  <div class="booking-info">
+                    <div class="booking-name">${esc(b.label)}</div>
+                    <div class="booking-sub">
+                      ${b.date ? `<span class="date-pill">${esc(fd(b.date))}</span>` : `<span>Date TBC</span>`}
+                      ${b.note ? `<span>${esc(b.note)}</span>` : ""}
+                      ${b.addedBy ? `<span>· Booked by ${esc(b.addedBy)}</span>` : ""}
+                      ${b.done && b.completedBy ? `<span>· Done by ${esc(b.completedBy)}</span>` : ""}
+                    </div>
+                  </div>
+                  <button type="button" class="icon-x" data-wsrmbook="${b.id}" aria-label="Remove booking">×</button>
+                </div>`).join("")
+            : `<p style="color:var(--muted);font-size:13.5px;margin:4px 0">No investigations booked yet.</p>`}
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3 class="panel-label">Investigation Photos (${photos.length})</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn primary sm" id="wsTakePhotoBtn">Take Photo</button>
+          <button type="button" class="btn sm" id="wsPickPhotoBtn">Choose from Gallery</button>
+        </div>
+        ${photos.length
+          ? `<div class="photo-grid">${photos.map(ph => `
+              <div class="photo-tile">
+                <button type="button" class="thumb" data-wsviewphoto="${ph.id}">
+                  <img src="${ph.dataUrl}" alt="${esc(ph.caption)}" loading="lazy">
+                </button>
+                <div class="photo-foot">
+                  <span title="${esc(ph.caption + (ph.uploadedBy ? " · " + ph.uploadedBy : ""))}">${esc(ph.caption)}${ph.uploadedBy ? ` · ${esc(ph.uploadedBy)}` : ""}</span>
+                  <button type="button" class="icon-x" data-wsrmphoto="${ph.id}" aria-label="Remove photo">×</button>
+                </div>
+              </div>`).join("")}</div>`
+          : `<p style="color:var(--muted);font-size:13.5px;margin:4px 0">Take photos of ECGs, X-rays, or blood results so the whole team can view them.</p>`}
+      </div>
+
+      <div class="card-panel">
+        <h3 class="panel-label">Clinical File Attachments (${files.length})</h3>
+        <div>
+          <button type="button" class="btn sm" id="wsPickFileBtn">Upload File (PDF / Doc)</button>
+        </div>
+        ${files.length
+          ? `<div style="display:flex;flex-direction:column;gap:8px">${files.map(fl => `
+              <div class="file-row">
+                <div class="file-meta">
+                  <div class="file-title">${esc(fl.name)}</div>
+                  <div class="file-size">${esc(fmtBytes(fl.size))}${fl.uploadedBy ? ` · Uploaded by ${esc(fl.uploadedBy)}` : ""}</div>
+                </div>
+                <a class="btn sm" href="${fl.dataUrl}" download="${esc(fl.name)}">Open</a>
+                <button type="button" class="icon-x" data-wsrmfile="${fl.id}" aria-label="Remove file">×</button>
+              </div>`).join("")}</div>`
+          : `<p style="color:var(--muted);font-size:13.5px;margin:4px 0">No files attached yet.</p>`}
+      </div>`;
+  }
+
+  if (wsTab === "outcome") {
+    const logs = auditOf(p);
+    body.innerHTML = `
+      <div class="card-panel">
+        <h3 class="panel-label">Record Patient Outcome</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--muted)">Choose an outcome to move this patient out of the active ward and generate their A4 clinical PDF summary.</p>
+        <div class="outcome-grid">
+          <button type="button" class="out-action-btn" data-wsoutcome="discharged">
+            <strong>Discharge</strong>
+            <span>Went home + follow-up sections</span>
+          </button>
+          <button type="button" class="out-action-btn" data-wsoutcome="transferred">
+            <strong>Transfer</strong>
+            <span>Move to another ward or hospital</span>
+          </button>
+          <button type="button" class="out-action-btn" data-wsoutcome="demised">
+            <strong>Mortality</strong>
+            <span>Cause of death & preventability</span>
+          </button>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12.5px;color:var(--muted)">Need to remove from active list without outcome?</span>
+          <button type="button" class="btn danger sm" id="wsArchiveBtn">Archive Patient</button>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <h3 class="panel-label">Immutable Audit Trail (${logs.length})</h3>
+        ${(p.createdBy || p.lastEditedBy) ? `<p style="margin:0;font-size:12px;color:var(--muted)">${p.createdBy ? `Admitted/Added by <b>${esc(p.createdBy)}</b>` : ""}${p.lastEditedBy ? ` · Last updated by <b>${esc(p.lastEditedBy)}</b>` : ""}</p>` : ""}
+        <ul class="audit-timeline">
+          ${logs.map(a => `<li class="audit-entry"><span>${a.actor ? `<span class="audit-actor">${esc(a.actor)}</span>` : ""}${esc(a.text)}</span><time>${esc(fmtTs(a.ts))}</time></li>`).join("")}
+        </ul>
+      </div>`;
+  }
+}
+
+// Workspace Event Listeners
+const wsEl = $("#patientWorkspace");
+
+wsEl.addEventListener("click", e => {
+  const t = e.target;
+  const p = P[activePatientId];
+  if (!p) return;
+
+  if (t.closest("#wsCloseBtn") || t.closest("#wsDoneBtn")) {
+    closePatientWorkspace();
+    return;
+  }
+
+  const tabBtn = t.closest("[data-wstab]");
+  if (tabBtn) {
+    wsTab = tabBtn.dataset.wstab;
+    renderWorkspace();
+    return;
+  }
+
+  const qChip = t.closest("[data-setoutlier]");
+  if (qChip) {
+    const loc = qChip.dataset.setoutlier;
+    patch(p.id, { outlierWard: loc }, `Outlier ward set to ${loc}`);
+    renderWorkspace();
+    return;
+  }
+
+  if (t.closest("#wsAddPlanBtn")) {
+    const inp = $("#wsNewPlanIn");
+    const v = (inp && inp.value || "").trim();
+    if (!v) return;
+    patch(p.id, { plans: { [uid()]: { text: v.slice(0, 300), done: false, del: false, addedBy: actorLabel(), ts: Date.now() } } }, `Added plan: "${v.slice(0, 80)}"`);
+    renderWorkspace();
+    const nextInp = $("#wsNewPlanIn");
+    if (nextInp) nextInp.focus();
+    return;
+  }
+  const rmPlan = t.closest("[data-wsrmplan]");
+  if (rmPlan) {
+    e.preventDefault();
+    const item = p.plans && p.plans[rmPlan.dataset.wsrmplan];
+    patch(p.id, { plans: { [rmPlan.dataset.wsrmplan]: { del: true } } }, `Removed plan: "${item ? item.text : ""}"`);
+    renderWorkspace();
+    return;
+  }
+  if (t.closest("#wsClearTickedBtn")) {
+    const m = {};
+    const ticked = plansOf(p).filter(x => x.done);
+    ticked.forEach(x => { m[x.id] = { del: true }; });
+    if (Object.keys(m).length) patch(p.id, { plans: m }, `Cleared ${ticked.length} ticked plan(s)`);
+    renderWorkspace();
+    return;
+  }
+
+  if (t.closest("#wsAddBookBtn")) {
+    const lblIn = $("#wsBookLabel"), dtIn = $("#wsBookDate"), noteIn = $("#wsBookNote");
+    const label = (lblIn && lblIn.value || "").trim();
+    if (!label) { if (lblIn) lblIn.focus(); return; }
+    const dtVal = DATE_RE.test(dtIn && dtIn.value || "") ? dtIn.value : "";
+    const noteVal = (noteIn && noteIn.value || "").trim();
+    patch(p.id, { bookings: { [uid()]: { label: str(label, 120), date: dtVal, note: str(noteVal, 200), done: false, del: false, addedBy: actorLabel(), ts: Date.now() } } }, `Booked ${label}${dtVal ? " for " + dtVal : ""}`);
+    renderWorkspace();
+    return;
+  }
+  const rmBk = t.closest("[data-wsrmbook]");
+  if (rmBk) {
+    const bk = p.bookings && p.bookings[rmBk.dataset.wsrmbook];
+    patch(p.id, { bookings: { [rmBk.dataset.wsrmbook]: { del: true } } }, `Removed booking: "${bk ? bk.label : ""}"`);
+    renderWorkspace();
+    return;
+  }
+
+  if (t.closest("#wsTakePhotoBtn")) { pendingAttachPid = p.id; $("#cameraInput").click(); return; }
+  if (t.closest("#wsPickPhotoBtn")) { pendingAttachPid = p.id; $("#galleryInput").click(); return; }
+  if (t.closest("#wsPickFileBtn")) { pendingAttachPid = p.id; $("#docInput").click(); return; }
+  const vPh = t.closest("[data-wsviewphoto]");
+  if (vPh) { openPhotoLightbox(p.id, vPh.dataset.wsviewphoto); return; }
+  const rmPh = t.closest("[data-wsrmphoto]");
+  if (rmPh) {
+    patch(p.id, { photos: { [rmPh.dataset.wsrmphoto]: { del: true } } }, "Removed photo from active view");
+    renderWorkspace();
+    return;
+  }
+  const rmFl = t.closest("[data-wsrmfile]");
+  if (rmFl) {
+    const fl = p.files && p.files[rmFl.dataset.wsrmfile];
+    patch(p.id, { files: { [rmFl.dataset.wsrmfile]: { del: true } } }, `Removed file "${fl ? fl.name : ""}" from active view`);
+    renderWorkspace();
+    return;
+  }
+
+  const outBtn = t.closest("[data-wsoutcome]");
+  if (outBtn) {
+    openOutcome(p.id, outBtn.dataset.wsoutcome);
+    return;
+  }
+  if (t.closest("#wsArchiveBtn")) {
+    archivePatient(p.id, "Archived from patient workspace");
+    toast("Patient archived (preserved in audit trail)");
+    return;
+  }
+});
+
+wsEl.addEventListener("input", e => {
+  const p = P[activePatientId];
+  if (!p) return;
+  const f = e.target.dataset.wsf;
+  if (!f) return;
+  patch(p.id, { [f]: e.target.value });
+  const titleEl = $("#wsPatientTitle");
+  if (titleEl) {
+    titleEl.textContent = [p.bed ? `Bed ${p.bed}` : "", fullName(p) || "New patient"].filter(Boolean).join(" · ");
+  }
+  const subEl = $("#wsPatientSub");
+  if (subEl) {
+    subEl.textContent = [wardDisplayLabel(p), p.hosp].filter(Boolean).join(" · ");
+  }
+  if (f === "dx") dxBox(p.id).schedule();
+});
+
+wsEl.addEventListener("change", e => {
+  const p = P[activePatientId];
+  if (!p) return;
+  if (e.target.id === "wsWardSel") {
+    const newWid = e.target.value;
+    if (newWid && W[newWid] && newWid !== p.wardId) {
+      const fromName = (W[p.wardId] && W[p.wardId].name) || "previous ward";
+      const toName = W[newWid].name;
+      patch(p.id, { wardId: newWid }, `Moved ward: ${fromName} → ${toName}`);
+      active = newWid;
+      saveUi();
+      renderWorkspace();
+      toast(`Moved to ${toName}`);
+    }
+    return;
+  }
+  if (e.target.matches("[data-wsplan]")) {
+    const planId = e.target.dataset.wsplan;
+    const item = p.plans && p.plans[planId];
+    patch(p.id, { plans: { [planId]: { done: e.target.checked, completedBy: e.target.checked ? actorLabel() : "" } } }, `${e.target.checked ? "Completed" : "Unchecked"} plan: "${item ? item.text : ""}"`);
+    renderWorkspace();
+    return;
+  }
+  if (e.target.matches("[data-wsbookdone]")) {
+    const bid = e.target.dataset.wsbookdone;
+    const bk = p.bookings && p.bookings[bid];
+    patch(p.id, { bookings: { [bid]: { done: e.target.checked, completedBy: e.target.checked ? actorLabel() : "" } } }, `${e.target.checked ? "Completed" : "Reopened"} booking: "${bk ? bk.label : ""}"`);
+    renderWorkspace();
+  }
+});
+
+wsEl.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "wsNewPlanIn") {
+    e.preventDefault();
+    const btn = $("#wsAddPlanBtn");
+    if (btn) btn.click();
+  }
+  if (e.key === "Enter" && (e.target.id === "wsBookLabel" || e.target.id === "wsBookNote")) {
+    e.preventDefault();
+    const btn = $("#wsAddBookBtn");
+    if (btn) btn.click();
+  }
+});
+
+// ---------- Clinical Summaries & A4 PDF Viewer / Download ----------
+function daysBetween(a, b) {
+  if (!DATE_RE.test(a || "") || !DATE_RE.test(b || "")) return null;
+  const n = Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
+  return n >= 0 ? n : null;
+}
+
+function summary(p) {
+  const o = p.outcome || {}, t = p.status, K = KIND[t];
+  if (!K) return null;
+  const wardName = o.wardName || wardDisplayLabel(p) || "";
+  const los = daysBetween(p.admitted, o.date), R = [];
+  const add = (k, v, codes) => { R.push({ k, v: (v == null || v === "") ? "—" : v, codes: codes || null }); };
+
+  add("Patient", fullName(p));
+  add("Hospital number", p.hosp);
+  add("Ward and bed", [wardName, p.bed ? "bed " + p.bed : ""].filter(Boolean).join(", "));
+  add("Admitted", fd(p.admitted));
+  if (t === "discharged") add("Discharged", fd(o.date));
+  if (t === "transferred") add("Transfer date", fd(o.date));
+  if (t === "demised") add("Date of death", [fd(o.date), o.time].filter(Boolean).join(" at "));
+  if (t === "archived") add("Archived date", fd(o.date));
+  add("Length of stay", los == null ? "" : los + (los === 1 ? " day" : " days"));
+  add("Diagnosis", p.dx.trim());
+  add("ICD-10 (diagnosis)", icdOf(p).map(c => c.code + (c.desc ? " – " + c.desc : "")).join("\n"), icdOf(p));
+
+  const bks = bookingsOf(p);
+  if (bks.length) {
+    add("Booked investigations", bks.map(b => `${b.label}${b.date ? " (" + fd(b.date) + ")" : ""}${b.done ? " [Done]" : ""}${b.note ? " - " + b.note : ""}`).join("\n"));
+  }
+  if (t === "archived") add("Archive note", o.reason);
+  if (t === "transferred") {
+    add("Transferred to", o.dest);
+    add("Department", o.dept);
+    add("Accepting doctor", o.doctor);
+    add("Reason for transfer", o.reason);
+  }
+  if (t !== "archived") add(t === "demised" ? "Course in hospital" : "What was done", o.done);
+  if (t === "discharged") {
+    add("Outcome at discharge", o.result);
+    const fus = followUpsOf(o);
+    if (fus.length) {
+      fus.forEach((fu, idx) => {
+        const suffix = fus.length > 1 ? ` ${idx + 1}` : "";
+        const headingPart = fu.section ? ` (${fu.section})` : "";
+        add(`Follow-up date${suffix}${headingPart}`, fd(fu.date));
+        add(`Follow-up plan${suffix}${headingPart}`, fu.plan);
+      });
+    } else {
+      add("Follow-up date", "");
+      add("Follow-up plan", "");
+    }
+  }
+  if (t === "transferred") add("Condition at transfer", o.result);
+  if (t === "demised") {
+    add("Circumstances of death", o.result);
+    add("Cause of death", o.cause);
+    const cc = codesOf(o.codes);
+    add("ICD-10 (cause of death)", cc.map(c => c.code + (c.desc ? " – " + c.desc : "")).join("\n"), cc);
+    add("Preventable", { yes: "Yes", no: "No", unsure: "Unsure" }[o.preventable] || "");
+    if (o.preventable === "yes") {
+      const f = Object.entries(o.factors || {}).filter(([, x]) => !x.del).sort((a, b) => a[1].ts - b[1].ts).map(([, x], i) => (i + 1) + ". " + x.text);
+      add("Contributing factors", f.join("\n"));
+    }
+  }
+  if (o.recordedBy) add("Recorded by", o.recordedBy);
+  return { title: K.one, statusType: t, rows: R };
+}
+
+function summaryText(p) {
+  const s = summary(p);
+  if (!s) return "";
+  const out = [s.title.toUpperCase(), "=".repeat(s.title.length)];
+  s.rows.forEach(r => {
+    out.push(r.v.includes("\n") || r.v.length > 70 ? `${r.k}:\n  ${r.v.split("\n").join("\n  ")}` : `${r.k}: ${r.v}`);
+  });
+  out.push("", "Generated " + new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }));
+  return out.join("\n");
+}
+
+function openPdfViewer(pid) {
+  const p = P[pid], s = summary(p);
+  if (!p || !s) return;
+  sheet = { mode: "pdfview", pid, s };
+  drawPdfViewerSheet();
+}
+
+function drawPdfViewerSheet() {
+  const { pid, s } = sheet;
+  const p = P[pid];
+  const isMort = p.status === "demised";
+  const demoRows = s.rows.slice(0, 6);
+  const clinicalRows = s.rows.slice(6);
+
+  $("#sheetRoot").innerHTML = `<div class="scrim" id="oScrim">
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
+      <div class="sh-head">
+        <div style="flex:1;min-width:0">
+          <h2 id="pdfTitle">${esc(s.title)} — PDF Preview</h2>
+          <p>${esc(fullName(p) || "Patient")}${p.hosp ? " · " + esc(p.hosp) : ""}</p>
+        </div>
+        <button type="button" class="icon-x" id="oX" aria-label="Close">×</button>
+      </div>
+      <div class="sh-body pdf-stage">
+        <article class="a4-doc">
+          <div class="a4-banner ${isMort ? "mort" : ""}">
+            <h3>${esc(s.title)}</h3>
+            <p>Workspace: ${esc(teamId)} · Generated ${esc(new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }))}</p>
+          </div>
+          <div class="a4-demo">
+            ${demoRows.map(r => `<div class="a4-cell"><small>${esc(r.k)}</small><b>${esc(r.v)}</b></div>`).join("")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${clinicalRows.map(r => `<div class="a4-sec"><div class="a4-sec-lbl">${esc(r.k)}</div><div class="a4-sec-val">${esc(r.v)}</div></div>`).join("")}
+          </div>
+          <div class="a4-sign">
+            <div class="a4-line">${p.outcome && p.outcome.recordedBy ? `Recorded by: ${esc(p.outcome.recordedBy)}` : "Attending Clinician Name & Signature"}</div>
+            <div class="a4-line">Registration / Practice No & Date</div>
+          </div>
+        </article>
+      </div>
+      <div class="sh-foot">
+        <button type="button" class="btn ghost" id="oCancel">Close</button>
+        <button type="button" class="btn" id="pdfModalPrint">Print</button>
+        <button type="button" class="btn primary" id="pdfModalDownload">Download PDF</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function downloadSummaryPdf(p) {
+  const s = summary(p);
+  if (!s) return;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    toast("PDF library loading; try again in a moment.");
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const docPdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = docPdf.internal.pageSize.getWidth();
+  const pageH = docPdf.internal.pageSize.getHeight();
+  const margin = 16;
+  const contentW = pageW - margin * 2;
+  let y = 16;
+
+  const isDeath = p.status === "demised";
+  const primaryRgb = isDeath ? [51, 65, 85] : [13, 115, 119];
+  const softRgb = isDeath ? [241, 245, 249] : [224, 242, 241];
+
+  docPdf.setFillColor(...primaryRgb);
+  docPdf.rect(margin, y, contentW, 20, "F");
+  docPdf.setTextColor(255, 255, 255);
+  docPdf.setFont("helvetica", "bold");
+  docPdf.setFontSize(14);
+  docPdf.text(s.title.toUpperCase(), margin + 5, y + 8.5);
+  docPdf.setFont("helvetica", "normal");
+  docPdf.setFontSize(9);
+  docPdf.text(`Workspace: ${teamId}   |   Generated: ${new Date().toLocaleDateString()}`, margin + 5, y + 15.5);
+  y += 26;
+
+  const ensureSpace = needed => {
+    if (y + needed > pageH - 24) { docPdf.addPage(); y = 18; }
+  };
+
+  const demoRows = s.rows.slice(0, 6);
+  const clinicalRows = s.rows.slice(6);
+
+  docPdf.setFillColor(...softRgb);
+  docPdf.setDrawColor(203, 213, 225);
+  docPdf.roundedRect(margin, y, contentW, 34, 2, 2, "FD");
+
+  demoRows.forEach((r, idx) => {
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const xPos = margin + 4 + col * (contentW / 2);
+    const yPos = y + 7 + row * 10.5;
+    docPdf.setFont("helvetica", "bold");
+    docPdf.setFontSize(8);
+    docPdf.setTextColor(100, 116, 139);
+    docPdf.text(r.k.toUpperCase(), xPos, yPos);
+    docPdf.setFontSize(10);
+    docPdf.setTextColor(15, 23, 42);
+    docPdf.text(docPdf.splitTextToSize(r.v, contentW / 2 - 8)[0] || "—", xPos, yPos + 4.2);
+  });
+  y += 41;
+
+  clinicalRows.forEach(r => {
+    docPdf.setFont("helvetica", "bold");
+    docPdf.setFontSize(8.5);
+    const lines = docPdf.splitTextToSize(r.v, contentW - 4);
+    ensureSpace(6 + lines.length * 4.8 + 4);
+    docPdf.setTextColor(...primaryRgb);
+    docPdf.text(r.k.toUpperCase(), margin, y);
+    y += 4.8;
+    docPdf.setFont("helvetica", r.codes ? "bold" : "normal");
+    docPdf.setFontSize(10);
+    docPdf.setTextColor(15, 23, 42);
+    docPdf.text(lines, margin + 2, y);
+    y += lines.length * 4.8 + 2.5;
+    docPdf.setDrawColor(226, 232, 240);
+    docPdf.line(margin, y, margin + contentW, y);
+    y += 4.5;
+  });
+
+  ensureSpace(24);
+  y = Math.max(y + 6, pageH - 28);
+  docPdf.setDrawColor(148, 163, 184);
+  docPdf.line(margin, y, margin + 75, y);
+  docPdf.line(margin + 95, y, margin + contentW, y);
+  docPdf.setFont("helvetica", "normal");
+  docPdf.setFontSize(8.5);
+  docPdf.setTextColor(100, 116, 139);
+  docPdf.text((p.outcome && p.outcome.recordedBy) ? `Recorded by: ${p.outcome.recordedBy}` : "Attending Clinician Name & Signature", margin, y + 4.5);
+  docPdf.text("Registration / Practice No & Date", margin + 95, y + 4.5);
+
+  const base = (fullName(p) + " " + (p.hosp || "")).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "patient";
+  const filename = `${s.title.replace(/ /g, "-")}-${base}.pdf`;
+  docPdf.save(filename);
+  toast(`Downloaded ${filename}`);
+}
+
+// ---------- Record Folders ----------
+function renderFolder() {
+  const K = KIND[folder], arr = folderOf(folder);
+  $("#folderTitle").textContent = K.title;
+  $("#folderSub").textContent = K.sub;
+  const box = $("#folderList");
+  box.innerHTML = "";
+
+  if (!arr.length) {
+    box.innerHTML = `<div class="empty-state"><b>No records in ${esc(K.tab)}</b>Records filed under ${esc(K.tab)} appear here and are never permanently deleted.</div>`;
+    return;
+  }
+
+  arr.forEach(p => {
+    const isOpen = folderOpen.has(p.id);
+    const s = summary(p);
+    const card = document.createElement("article");
+    card.className = "pt-card";
+    card.style.flexDirection = "column";
+    card.dataset.id = p.id;
+    card.innerHTML = `
+      <button type="button" class="pt-tap rec-tap" data-foltoggle aria-expanded="${isOpen}" style="width:100%">
+        <span class="pt-info">
+          <span class="pt-name ${fullName(p) ? "" : "unnamed"}">${esc(fullName(p)) || "Unnamed patient"}</span>
+          <span class="pt-subrow">
+            <span class="pt-hn">${p.hosp ? esc(p.hosp) : "No hospital no"}</span>
+          </span>
+          <span class="pt-dx">${esc(p.dx.trim() || "No diagnosis")}</span>
+        </span>
+        <span class="pt-right">
+          <span class="date-tag">${K.dateLbl} ${esc(fd(p.outcome.date)) || "–"}</span>
+          ${CHEV_DOWN}
+        </span>
+      </button>
+      ${isOpen ? `
+        <div style="border-top:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px">
+          <dl class="sum-dl">
+            ${s.rows.map(r => `<dt>${esc(r.k)}</dt><dd>${esc(r.v)}</dd>`).join("")}
+          </dl>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:12px">
+            ${p.status !== "archived" ? `<button type="button" class="btn primary sm" data-viewpdf>View PDF</button>
+            <button type="button" class="btn sm" data-savepdf>Download PDF</button>` : ""}
+            <button type="button" class="btn sm" data-copy>Copy text</button>
+            ${p.status !== "archived" ? `<button type="button" class="btn sm" data-editout>Edit outcome</button>` : ""}
+            <button type="button" class="btn sm" data-return>Restore to ward</button>
+            ${p.status !== "archived" ? `<button type="button" class="btn ghost danger sm" data-archiverec>Archive</button>` : ""}
+          </div>
+        </div>` : ""}`;
+    box.appendChild(card);
+  });
+}
+
+function copyTextFallback(txt) {
+  const ta = document.createElement("textarea");
+  ta.value = txt;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+
+$("#folderList").addEventListener("click", e => {
+  const card = e.target.closest(".pt-card");
+  if (!card) return;
+  const p = P[card.dataset.id];
+  if (!p) return;
+  const t = e.target;
+
+  if (t.closest("[data-foltoggle]")) {
+    const was = folderOpen.has(p.id);
+    folderOpen.clear();
+    if (!was) folderOpen.add(p.id);
+    render();
+    return;
+  }
+  if (t.closest("[data-viewpdf]")) { openPdfViewer(p.id); return; }
+  if (t.closest("[data-savepdf]")) { downloadSummaryPdf(p); return; }
+  if (t.closest("[data-copy]")) { copyTextFallback(summaryText(p)); toast("Summary copied"); return; }
+  if (t.closest("[data-editout]")) { openOutcome(p.id); return; }
+  if (t.closest("[data-return]")) {
+    const targetWard = W[p.wardId] ? W[p.wardId] : wardsList()[0];
+    const targetId = targetWard ? targetWard.id : "ward-mer";
+    const targetName = targetWard ? targetWard.name : "MER";
+    patch(p.id, { status: "active", wardId: targetId }, `Restored from ${p.status} back to ${targetName}`);
+    folderOpen.delete(p.id);
+    render();
+    toast(`Restored to ${targetName}`);
+    return;
+  }
+  if (t.closest("[data-archiverec]")) {
+    archivePatient(p.id, `Archived from ${KIND[p.status]?.tab || "records"} folder`);
+    render();
+    toast("Record archived");
+  }
+});
+
+// ---------- Monthly Stats Hub ----------
+function availableMonths() {
+  const set = new Set([currentMonthStr()]);
+  Object.values(P).forEach(p => {
+    if (p.admitted && MONTH_RE.test(p.admitted.slice(0, 7))) set.add(p.admitted.slice(0, 7));
+    if (p.outcome && p.outcome.date && MONTH_RE.test(p.outcome.date.slice(0, 7))) set.add(p.outcome.date.slice(0, 7));
+  });
+  return Array.from(set).sort().reverse();
+}
+
+function buildMonthlyReport(ym) {
+  const months = availableMonths();
+  if (!months.includes(ym)) ym = months[0] || currentMonthStr();
+  statsMonth = ym;
+
+  const allPts = Object.values(P);
+  const monthPts = allPts.filter(p => {
+    const admM = (p.admitted || "").slice(0, 7);
+    const outM = (p.outcome && p.outcome.date ? p.outcome.date : "").slice(0, 7);
+    return admM === ym || outM === ym || (p.status === "active" && admM && admM <= ym);
+  });
+
+  const admissions = allPts.filter(p => (p.admitted || "").slice(0, 7) === ym);
+  const discharged = allPts.filter(p => p.status === "discharged" && (p.outcome.date || "").slice(0, 7) === ym);
+  const transferred = allPts.filter(p => p.status === "transferred" && (p.outcome.date || "").slice(0, 7) === ym);
+  const demised = allPts.filter(p => p.status === "demised" && (p.outcome.date || "").slice(0, 7) === ym);
+  const archived = allPts.filter(p => p.status === "archived" && (p.outcome.date || "").slice(0, 7) === ym);
+  const prevYes = demised.filter(p => p.outcome.preventable === "yes").length;
+  const prevNo = demised.filter(p => p.outcome.preventable === "no").length;
+
+  const losVals = [...discharged, ...transferred, ...demised].map(p => daysBetween(p.admitted, p.outcome.date)).filter(n => n != null);
+  const avgLos = losVals.length ? (losVals.reduce((a, b) => a + b, 0) / losVals.length).toFixed(1) : "—";
+
+  const wardBreakdown = wardsList().map(w => ({
+    name: w.name,
+    activeNow: patientsOf(w.id).length,
+    admissions: admissions.filter(p => p.wardId === w.id).length,
+    discharged: discharged.filter(p => p.wardId === w.id).length,
+    transferred: transferred.filter(p => p.wardId === w.id).length,
+    demised: demised.filter(p => p.wardId === w.id).length
+  }));
+
+  const icdCounts = {};
+  monthPts.forEach(p => {
+    [...icdOf(p), ...codesOf((p.outcome && p.outcome.codes) || {})].forEach(c => {
+      if (!icdCounts[c.code]) icdCounts[c.code] = { code: c.code, desc: c.desc || "", count: 0 };
+      icdCounts[c.code].count++;
+    });
+  });
+
+  const clinicianCounts = {};
+  monthPts.forEach(p => {
+    Object.values(p.audit || {}).forEach(a => {
+      if (!a || !a.actor) return;
+      const d = new Date(a.ts || 0);
+      const aYm = d.getFullYear() + "-" + pad(d.getMonth() + 1);
+      if (aYm === ym) clinicianCounts[a.actor] = (clinicianCounts[a.actor] || 0) + 1;
+    });
+  });
+
+  return {
+    ym,
+    label: fmtMonthLabel(ym),
+    months,
+    monthPts,
+    admissions,
+    discharged,
+    transferred,
+    demised,
+    archived,
+    prevYes,
+    prevNo,
+    avgLos,
+    wardBreakdown,
+    topIcd: Object.values(icdCounts).sort((a, b) => b.count - a.count).slice(0, 10),
+    clinicianActivity: Object.entries(clinicianCounts).map(([actor, actions]) => ({ actor, actions })).sort((a, b) => b.actions - a.actions)
+  };
+}
+
+function renderStats() {
+  const rep = buildMonthlyReport(statsMonth);
+  $("#statsArea").innerHTML = `
+    <div class="ward-header">
+      <div class="ward-title-group">
+        <h2 style="margin:0;font-size:1.3rem;font-weight:800">Monthly Stats & Archive</h2>
+        <p class="ward-sub">Download complete monthly ward statistics in one tap.</p>
+      </div>
+      <select id="statsMonthSel" aria-label="Select month" style="background:var(--card);border:1px solid var(--line-strong);border-radius:11px;padding:8px 12px;min-height:40px;font-weight:700">
+        ${rep.months.map(m => `<option value="${m}" ${m === rep.ym ? "selected" : ""}>${esc(fmtMonthLabel(m))}</option>`).join("")}
+      </select>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+      <button type="button" class="btn primary sm" id="dlMonthPdf">Download Monthly PDF</button>
+      <button type="button" class="btn sm" id="dlMonthCsv">Download Excel / CSV</button>
+      <button type="button" class="btn sm" id="dlMonthJson">Download Monthly JSON</button>
+    </div>
+
+    <div class="stats-grid" style="margin-bottom:14px">
+      <div class="stat-tile"><small>Admissions</small><b>${rep.admissions.length}</b></div>
+      <div class="stat-tile"><small>Discharged</small><b>${rep.discharged.length}</b></div>
+      <div class="stat-tile"><small>Transferred</small><b>${rep.transferred.length}</b></div>
+      <div class="stat-tile"><small>Mortality</small><b>${rep.demised.length}</b></div>
+      <div class="stat-tile"><small>Avg LOS (Days)</small><b>${esc(rep.avgLos)}</b></div>
+      <div class="stat-tile"><small>Preventable</small><b>${rep.prevYes} / ${rep.prevNo}</b></div>
+      <div class="stat-tile"><small>Archived</small><b>${rep.archived.length}</b></div>
+      <div class="stat-tile"><small>Total Cohort</small><b>${rep.monthPts.length}</b></div>
+    </div>
+
+    <div class="card-panel" style="margin-bottom:14px">
+      <h3 class="panel-label">Ward Breakdown (${esc(rep.label)})</h3>
+      <div style="overflow-x:auto">
+        <table class="stats-table">
+          <thead><tr><th>Ward</th><th style="text-align:right">Active</th><th style="text-align:right">Adm</th><th style="text-align:right">DC</th><th style="text-align:right">Trans</th><th style="text-align:right">Deaths</th></tr></thead>
+          <tbody>
+            ${rep.wardBreakdown.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.activeNow}</td><td class="num">${r.admissions}</td><td class="num">${r.discharged}</td><td class="num">${r.transferred}</td><td class="num">${r.demised}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    ${rep.topIcd.length ? `
+    <div class="card-panel" style="margin-bottom:14px">
+      <h3 class="panel-label">Top WHO ICD-10 Codes (${esc(rep.label)})</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:7px">
+        ${rep.topIcd.map(c => `<span class="icd-chip"><b>${esc(c.code)}</b>${c.desc ? `<span>· ${esc(c.desc)}</span>` : ""} <small style="font-family:var(--font-mono);font-weight:800">(${c.count})</small></span>`).join("")}
+      </div>
+    </div>` : ""}
+
+    ${rep.clinicianActivity.length ? `
+    <div class="card-panel" style="margin-bottom:14px">
+      <h3 class="panel-label">Clinician Accountability Log (${esc(rep.label)})</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:7px">
+        ${rep.clinicianActivity.map(c => `<span class="icd-chip"><b>${esc(c.actor)}</b><span>· ${c.actions} logged actions</span></span>`).join("")}
+      </div>
+    </div>` : ""}
+
+    <div class="card-panel">
+      <h3 class="panel-label">Monthly Patient Register (${rep.monthPts.length})</h3>
+      ${rep.monthPts.length
+        ? `<div style="overflow-x:auto"><table class="stats-table">
+            <thead><tr><th>Patient</th><th>Ward / Bed</th><th>Status</th><th>Admitted</th><th>Outcome</th></tr></thead>
+            <tbody>${rep.monthPts.map(p => `<tr>
+              <td><b>${esc(fullName(p) || "Unnamed")}</b><div style="font-size:12px;color:var(--muted)">${esc(p.hosp || "")}</div></td>
+              <td>${esc(wardDisplayLabel(p))}${p.bed ? " · " + esc(p.bed) : ""}</td>
+              <td style="text-transform:capitalize">${esc(p.status)}</td>
+              <td class="mono">${esc(p.admitted || "—")}</td>
+              <td class="mono">${esc((p.outcome && p.outcome.date) || "—")}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>`
+        : `<p style="color:var(--muted);margin:0">No records logged for ${esc(rep.label)}.</p>`}
+    </div>`;
+}
+
+$("#statsArea").addEventListener("change", e => {
+  if (e.target.id === "statsMonthSel") { statsMonth = e.target.value; renderStats(); }
+});
+
+$("#statsArea").addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("#dlMonthPdf")) {
+    const rep = buildMonthlyReport(statsMonth);
+    if (!window.jspdf || !window.jspdf.jsPDF) { toast("PDF library loading…"); return; }
+    const { jsPDF } = window.jspdf;
+    const docPdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    docPdf.setFont("helvetica", "bold");
+    docPdf.setFontSize(14);
+    docPdf.text(`MONTHLY WARD STATS — ${rep.label.toUpperCase()}`, 15, 20);
+    docPdf.setFont("helvetica", "normal");
+    docPdf.setFontSize(10);
+    docPdf.text(`Admissions: ${rep.admissions.length} | Discharged: ${rep.discharged.length} | Transferred: ${rep.transferred.length} | Mortality: ${rep.demised.length} | Avg LOS: ${rep.avgLos}d`, 15, 29);
+    let y = 39;
+    rep.monthPts.forEach((p, i) => {
+      if (y > 275) { docPdf.addPage(); y = 18; }
+      const line = `${i + 1}. ${fullName(p) || "Unnamed"} (${p.hosp || "No HN"}) | ${wardDisplayLabel(p)} Bed ${p.bed || "-"} | ${p.status.toUpperCase()} | Dx: ${(p.dx || "-").replace(/\s+/g, " ").slice(0, 65)}`;
+      docPdf.text(line, 15, y);
+      y += 6;
+    });
+    docPdf.save(`Ward-Round-Stats-${teamId}-${rep.ym}.pdf`);
+    toast("Monthly PDF downloaded");
+  }
+  if (t.closest("#dlMonthCsv")) {
+    const rep = buildMonthlyReport(statsMonth);
+    const csvEsc = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const headers = ["Month", "Name", "Surname", "Hospital No", "Ward", "Bed", "Status", "Admitted", "Outcome Date", "LOS Days", "Diagnosis", "ICD-10", "Created By", "Outcome Recorded By", "Audit Actions"];
+    const rows = rep.monthPts.map(p => [
+      rep.ym, p.name, p.surname, p.hosp, wardDisplayLabel(p), p.bed, p.status, p.admitted, p.outcome?.date || "",
+      daysBetween(p.admitted, p.outcome?.date) ?? "", p.dx, icdOf(p).map(c => c.code).join("; "),
+      p.createdBy || "", p.outcome?.recordedBy || "", auditOf(p).length
+    ].map(csvEsc).join(","));
+    downloadBlob(`Ward-Round-Stats-${teamId}-${rep.ym}.csv`, "\uFEFF" + [headers.map(csvEsc).join(","), ...rows].join("\r\n"), "text/csv;charset=utf-8");
+    toast("Monthly CSV downloaded");
+  }
+  if (t.closest("#dlMonthJson")) {
+    const rep = buildMonthlyReport(statsMonth);
+    downloadBlob(`Ward-Round-Archive-${teamId}-${rep.ym}.json`, JSON.stringify(rep, null, 2), "application/json");
+    toast("Monthly JSON downloaded");
+  }
+});
+
+// ---------- Main Ward List Interactions & Drag-and-Drop ----------
+const listEl = $("#list");
+
+listEl.addEventListener("click", e => {
+  if (e.target.closest("[data-grip]")) return;
+  const openBtn = e.target.closest("[data-openpt]");
+  if (openBtn) openPatientWorkspace(openBtn.dataset.openpt, "clinical");
+});
+
+listEl.addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-grip]");
+  if (!g || e.button > 0) return;
+  const card = g.closest(".pt-card");
+  e.preventDefault();
+  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  drag = { id: card.dataset.id, card, ghost: null, over: null, sx: e.clientX, sy: e.clientY };
+});
+
+listEl.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    const p = P[drag.id];
+    const g = document.createElement("div");
+    g.className = "ghost-drag";
+    g.textContent = (fullName(p) || "Patient") + (p.bed ? " · Bed " + p.bed : "");
+    document.body.appendChild(g);
+    drag.ghost = g;
+    drag.card.classList.add("dragging");
+  }
+  drag.ghost.style.left = Math.min(e.clientX + 14, innerWidth - 150) + "px";
+  drag.ghost.style.top = (e.clientY + 14) + "px";
+
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const tab = el && el.closest("[data-ward]");
+  if (drag.over && drag.over !== tab) drag.over.classList.remove("drop");
+  drag.over = tab && tab.dataset.ward !== active ? tab : null;
+  if (drag.over) drag.over.classList.add("drop");
+});
+
+function endDrag(e, cancel) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.ghost) d.ghost.remove();
+  d.card.classList.remove("dragging");
+  if (d.over) {
+    d.over.classList.remove("drop");
+    if (!cancel) {
+      const targetWid = d.over.dataset.ward;
+      const p = P[d.id];
+      if (p && W[targetWid] && p.wardId !== targetWid) {
+        const fromName = (W[p.wardId] && W[p.wardId].name) || "Ward";
+        const toName = W[targetWid].name;
+        patch(p.id, { wardId: targetWid }, `Moved ward: ${fromName} → ${toName}`);
+        render();
+        toast(`${fullName(p) || "Patient"} moved to ${toName}`);
+      }
+    }
+  }
+}
+listEl.addEventListener("pointerup", e => endDrag(e, false));
+listEl.addEventListener("pointercancel", e => endDrag(e, true));
+
+// ---------- Tabs & Quick-Add Patient ----------
+$("#tabs").addEventListener("click", e => {
+  const w = e.target.closest("[data-ward]");
+  const f = e.target.closest("[data-folder]");
+  if (w) { active = w.dataset.ward; folder = null; folderOpen.clear(); saveUi(); render(); return; }
+  if (f) { folder = f.dataset.folder; folderOpen.clear(); saveUi(); render(); return; }
+  if (e.target.closest("#addWardBtn")) startAddWard();
+});
+
+function startAddWard() {
+  const nav = $("#tabs"), btn = $("#addWardBtn");
+  const inp = document.createElement("input");
+  inp.className = "addward-in";
+  inp.placeholder = "New ward name";
+  inp.maxLength = 80;
+  if (btn) btn.replaceWith(inp);
+  inp.focus();
+  let done = false;
+  const finish = add => {
+    if (done) return;
+    done = true;
+    const v = inp.value.trim();
+    if (add && v) {
+      const pos = Object.values(W).reduce((m, w) => Math.max(m, w.pos), 10) + 1;
+      const w = { id: uid(), name: v, pos };
+      createWard(w);
+      active = w.id;
+      folder = null;
+      saveUi();
+    }
+    render();
+  };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); finish(true); } if (e.key === "Escape") finish(false); });
+  inp.addEventListener("blur", () => finish(true));
+}
+
+function handleAddPatient() {
+  const w = ward();
+  if (!w) return;
+  const p = cleanPatient(uid(), { wardId: w.id, status: "active", admitted: iso(0) });
+  createPatient(p);
+  openPatientWorkspace(p.id, "clinical");
+  setTimeout(() => {
+    const focusEl = isOutlierWard(w.id) ? $("#wsOutlierIn") : document.querySelector('[data-wsf="bed"]');
+    if (focusEl) focusEl.focus();
+  }, 50);
+}
+
+$("#topAddPt").addEventListener("click", handleAddPatient);
+$("#fabAddPt").addEventListener("click", handleAddPatient);
+
+$("#firstWard").addEventListener("click", () => {
+  ensureDefaultWards();
+  active = wardsList()[0]?.id || "ward-mer";
+  folder = null;
+  saveUi();
+  render();
+});
+
+$("#wardName").addEventListener("input", e => { const w = ward(); if (w) w.name = e.target.value.slice(0, 80); });
+$("#wardName").addEventListener("change", e => { const w = ward(); if (!w) return; w.name = e.target.value.trim() || "Ward"; renameWard(w); drawTabs(); });
+$("#wardName").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+// ---------- Outcome Modal Sheet (With Multi-Section Discharge Follow-Up) ----------
+const OUTS = [
+  ["discharged", "Discharged", "Went home"],
+  ["transferred", "Transferred", "Ward or hospital"],
+  ["demised", "Demised", "Died"]
+];
+
+function openOutcome(pid, preselectedType = "") {
+  const p = P[pid];
+  if (!p) return;
+  const o = p.outcome || {};
+  const existingFollowUps = clone(o.followUps || {});
+  const activeFollowKeys = Object.keys(existingFollowUps).filter(k => existingFollowUps[k] && !existingFollowUps[k].del);
+  if (!activeFollowKeys.length) {
+    existingFollowUps[uid()] = { date: o.followDate || "", section: "", plan: o.reviewPlan || "", del: false, ts: Date.now() };
+  }
+  const D = {
+    type: preselectedType || ((p.status !== "active" && p.status !== "archived") ? p.status : ""),
+    date: o.date || iso(0),
+    time: o.time || "",
+    admitted: p.admitted || "",
+    dest: o.dest || "",
+    dept: o.dept || "",
+    doctor: o.doctor || "",
+    reason: o.reason || "",
+    done: o.done || "",
+    result: o.result || "",
+    followUps: existingFollowUps,
+    cause: o.cause || "",
+    preventable: o.preventable || "",
+    codes: clone(o.codes || {}),
+    factors: clone(o.factors || {})
+  };
+  sheet = { mode: "outcome", pid, D, dxBox: null, codBox: null };
+  drawSheet();
+}
+
+function closeSheet() {
+  sheet = null;
+  $("#sheetRoot").innerHTML = "";
+  render();
+}
+
+function drawSheet() {
+  if (!sheet) return;
+  if (sheet.mode === "users") { drawUsersSheet(); return; }
+  if (sheet.mode === "team") { drawTeamSheet(); return; }
+  if (sheet.mode === "photo") { drawPhotoSheet(); return; }
+  if (sheet.mode === "pdfview") { drawPdfViewerSheet(); return; }
+
+  const { pid, D } = sheet;
+  const p = P[pid];
+  if (!p) { closeSheet(); return; }
+  const t = D.type;
+
+  const ta = (k, lbl, hint, rows) => `<label class="field"><span>${lbl}</span><textarea data-d="${k}" rows="${rows || 2}" placeholder="${esc(hint || "")}">${esc(D[k])}</textarea></label>`;
+  const tx = (k, lbl, hint) => `<label class="field"><span>${lbl}</span><input data-d="${k}" value="${esc(D[k])}" placeholder="${esc(hint || "")}" autocomplete="off"></label>`;
+
+  let form = "";
+  if (t) {
+    form = `
+      <div class="field-grid two-col">
+        <label class="field"><span>${t === "demised" ? "Date of death" : t === "transferred" ? "Date transferred" : "Date discharged"}</span><input type="date" data-d="date" value="${esc(D.date)}"></label>
+        ${t === "demised"
+          ? `<label class="field"><span>Time of death</span><input type="time" data-d="time" value="${esc(D.time)}"></label>`
+          : `<label class="field"><span>Date admitted</span><input type="date" data-d="admitted" value="${esc(D.admitted)}"></label>`}
+      </div>
+      ${t === "demised" ? `<label class="field"><span>Date admitted</span><input type="date" data-d="admitted" value="${esc(D.admitted)}"></label>` : ""}
+      ${t === "transferred" ? `
+        <div class="field-grid two-col">${tx("dest", "Transferred to", "Ward or hospital")}${tx("dept", "Department", "e.g. ICU, Cardiology")}</div>
+        ${tx("doctor", "Accepting doctor", "Name of accepting doctor")}
+        ${ta("reason", "Reason for transfer", "Why the patient is moving", 2)}` : ""}
+      <div class="field">
+        <span>Diagnosis</span>
+        <textarea id="sDx" rows="2">${esc(p.dx)}</textarea>
+      </div>
+      <div class="icd-wrap" id="sDxIcd"></div>
+      ${ta("done", t === "demised" ? "Course in hospital" : "What was done", "Management, investigations, procedures", 2)}
+      ${ta("result", t === "demised" ? "Circumstances of death" : t === "transferred" ? "Condition at transfer" : "Outcome at discharge", "Condition and response", 2)}
+      ${t === "discharged" ? `
+        <div style="display:flex;flex-direction:column;gap:10px" id="followUpSectionsWrap"></div>
+        <button type="button" class="btn sm" id="addFollowUpSec" style="align-self:flex-start">+ Add follow-up section</button>` : ""}
+      ${t === "demised" ? `
+        <div class="field">
+          <span>Cause of death</span>
+          <textarea data-d="cause" id="sCause" rows="2" placeholder="Immediate, contributing & underlying cause">${esc(D.cause)}</textarea>
+        </div>
+        <div class="icd-wrap" id="sCodIcd"></div>
+        <div class="field">
+          <span>Was the death preventable?</span>
+          <div class="radios">
+            ${[["yes", "Yes"], ["no", "No"], ["unsure", "Unsure"]].map(([v, l]) =>
+              `<label><input type="radio" name="prev" value="${v}" ${D.preventable === v ? "checked" : ""}>${l}</label>`
+            ).join("")}
+          </div>
+        </div>
+        <div id="facSec" ${D.preventable === "yes" ? "" : "hidden"} style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted)">Preventability factors</span>
+          <div id="facs" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div class="add-bar">
+            <input class="inline-input" id="newFac" placeholder="Add factor, then Enter" maxlength="300">
+            <button type="button" class="btn" id="addFac">Add</button>
+          </div>
+        </div>` : ""}`;
+  }
+
+  $("#sheetRoot").innerHTML = `<div class="scrim" id="oScrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle">
+      <div class="sh-head">
+        <div>
+          <h2 id="oTitle">Record outcome</h2>
+          <p>${esc(fullName(p) || "Patient")}${p.hosp ? " · " + esc(p.hosp) : ""}</p>
+        </div>
+        <button type="button" class="icon-x" id="oX" aria-label="Close">×</button>
+      </div>
+      <div class="sh-body">
+        <div class="choices">
+          ${OUTS.map(([k, n, s]) =>
+            `<button type="button" class="choice ${k === "demised" ? "mort" : ""}" data-type="${k}" aria-pressed="${t === k}">${n}<small>${s}</small></button>`
+          ).join("")}
+        </div>
+        ${form}
+      </div>
+      <div class="sh-foot">
+        <button type="button" class="btn ghost" id="oCancel">Cancel</button>
+        <button type="button" class="btn" id="oSaveViewPdf" ${t ? "" : "disabled"}>Save & View PDF</button>
+        <button type="button" class="btn primary" id="oSave" ${t ? "" : "disabled"}>Save</button>
+      </div>
+    </div>
+  </div>`;
+
+  if (t) {
+    $("#sheetRoot").querySelectorAll("textarea").forEach(autoSizeTextarea);
+    sheet.dxBox = IcdBox({
+      kind: "dx",
+      getText: () => p.dx,
+      setText: val => { patch(pid, { dx: val }); const sDxEl = $("#sDx"); if (sDxEl) { sDxEl.value = val; autoSizeTextarea(sDxEl); } },
+      getCodes: () => icdOf(p),
+      add: c => patch(pid, { icd: { [icdKey(c.code)]: { code: c.code, desc: c.desc || "", del: false } } }),
+      remove: code => patch(pid, { icd: { [icdKey(code)]: { del: true } } }),
+      el: () => $("#sDxIcd")
+    });
+    sheet.dxBox.draw();
+    if (t === "discharged") drawFollowUpSections();
+    if (t === "demised") {
+      sheet.codBox = IcdBox({
+        kind: "cod",
+        getText: () => D.cause,
+        setText: val => { D.cause = val; const el = $("#sCause"); if (el) { el.value = val; autoSizeTextarea(el); } },
+        getCodes: () => codesOf(D.codes),
+        add: c => { D.codes[icdKey(c.code)] = { code: c.code, desc: c.desc || "", del: false }; },
+        remove: code => { const k = icdKey(code); if (D.codes[k]) D.codes[k].del = true; },
+        el: () => $("#sCodIcd")
+      });
+      sheet.codBox.draw();
+      drawFactors();
+    }
+  }
+}
+
+function drawFollowUpSections() {
+  const wrap = $("#followUpSectionsWrap");
+  if (!wrap || !sheet || !sheet.D) return;
+  const entries = Object.entries(sheet.D.followUps || {}).filter(([, x]) => x && !x.del).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+  wrap.innerHTML = entries.map(([id, x], idx) => `
+    <div class="followup-card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="panel-label">Follow-up plan${entries.length > 1 ? ` · Section ${idx + 1}` : ""}</span>
+        ${entries.length > 1 ? `<button type="button" class="icon-x" data-rmfu="${id}">×</button>` : ""}
+      </div>
+      <div class="field-grid two-col">
+        <label class="field"><span>Follow-up date</span><input type="date" data-fudate="${id}" value="${esc(x.date || "")}"></label>
+        <label class="field"><span>Clinic / Section</span><input data-fusection="${id}" value="${esc(x.section || "")}" placeholder="e.g. MOPD, Cardiology" maxlength="120"></label>
+      </div>
+      <label class="field"><span>Plan</span><textarea data-fuplan="${id}" rows="2" placeholder="Medication, bloods & review plan">${esc(x.plan || "")}</textarea></label>
+    </div>`).join("");
+  wrap.querySelectorAll("textarea").forEach(autoSizeTextarea);
+}
+
+function drawFactors() {
+  const box = $("#facs");
+  if (!box) return;
+  const fs = Object.entries(sheet.D.factors).filter(([, x]) => !x.del).sort((a, b) => a[1].ts - b[1].ts);
+  box.innerHTML = fs.map(([id, x]) => `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--surface);border-radius:10px"><span>${esc(x.text)}</span><button type="button" class="icon-x" data-rmfac="${id}">×</button></div>`).join("");
+}
+
+function saveOutcome(openPdfAfter = false) {
+  const { pid, D } = sheet;
+  const p = P[pid];
+  if (!p || !D.type) return;
+  const t = D.type;
+  const who = actorLabel();
+  const o = { type: t, date: D.date || iso(0), wardName: wardDisplayLabel(p) || p.outcome.wardName || "", done: D.done, result: D.result, recordedBy: who };
+  if (t === "discharged") {
+    o.followUps = D.followUps;
+    const firstFu = followUpsOf(o)[0];
+    o.followDate = firstFu ? firstFu.date : "";
+    o.reviewPlan = firstFu ? firstFu.plan : "";
+  }
+  if (t === "transferred") { o.dest = D.dest; o.dept = D.dept; o.doctor = D.doctor; o.reason = D.reason; }
+  if (t === "demised") { o.time = D.time; o.cause = D.cause; o.preventable = D.preventable; o.codes = D.codes; o.factors = D.preventable === "yes" ? D.factors : {}; }
+  patch(pid, { status: t, admitted: D.admitted, outcome: o }, `Recorded outcome: ${KIND[t].tab} on ${o.date}`);
+  if (activePatientId === pid) {
+    activePatientId = null;
+    const wsEl = $("#patientWorkspace");
+    if (wsEl) { wsEl.hidden = true; wsEl.innerHTML = ""; }
+  }
+  sheet = null;
+  $("#sheetRoot").innerHTML = "";
+  render();
+  toast(`Filed under ${KIND[t].tab}`);
+  if (openPdfAfter) openPdfViewer(pid);
+}
+
+// ---------- Clinician Roster & Team Workspace Sheets ----------
+function openUsersSheet() { sheet = { mode: "users" }; drawUsersSheet(); }
+function drawUsersSheet() {
+  const roster = typeof window.getMergedRoster === "function" ? window.getMergedRoster() : [];
+  const cur = typeof window.getCurrentClinician === "function" ? window.getCurrentClinician() : null;
+  $("#sheetRoot").innerHTML = `<div class="scrim" id="oScrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="uTitle">
+      <div class="sh-head">
+        <div>
+          <h2 id="uTitle">Clinician Roster & Accountability</h2>
+          <p>Tap a clinician to switch active user, or register/deactivate team members.</p>
+        </div>
+        <button type="button" class="icon-x" id="oX" aria-label="Close">×</button>
+      </div>
+      <div class="sh-body">
+        <div class="roster-grid">
+          ${roster.map(u => `
+            <div style="display:inline-flex;align-items:center;gap:4px">
+              <button type="button" class="roster-chip" data-switchuser="${esc(u.id)}" aria-pressed="${cur && cur.id === u.id}">
+                <span>${esc(u.name)}</span>
+                <small>${esc(u.role)}</small>
+              </button>
+              ${u.id !== "usr-edries" ? `<button type="button" class="icon-x" data-removeuser="${esc(u.id)}" title="Deactivate ${esc(u.name)}" aria-label="Deactivate ${esc(u.name)}">×</button>` : ""}
+            </div>`).join("")}
+        </div>
+        <div class="new-user-box">
+          <span class="panel-label">Register New Team Member</span>
+          <div class="field-grid two-col">
+            <label class="field"><span>Name</span><input id="sheetNewUserName" placeholder="e.g. Dr Khumalo" maxlength="60" autocomplete="off"></label>
+            <label class="field"><span>Role</span>
+              <select id="sheetNewUserRole">
+                <option value="Consultant">Consultant</option>
+                <option value="Registrar">Registrar</option>
+                <option value="Medical Officer" selected>Medical Officer</option>
+                <option value="Community Service MO">Community Service MO</option>
+                <option value="Intern">Intern</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn primary sm" id="sheetAddUserBtn" style="align-self:flex-start">+ Add & Switch User</button>
+        </div>
+      </div>
+      <div class="sh-foot"><button type="button" class="btn ghost" id="oCancel">Close</button></div>
+    </div>
+  </div>`;
+}
+
+function openTeamSheet() { sheet = { mode: "team" }; drawTeamSheet(); }
+function drawTeamSheet() {
+  const shareUrl = `${window.location.origin}${window.location.pathname}#${teamId}`;
+  $("#sheetRoot").innerHTML = `<div class="scrim" id="oScrim">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+      <div class="sh-head"><div><h2 id="tTitle">Ward team workspace</h2><p>Colleagues using the same workspace code share this live patient list.</p></div><button type="button" class="icon-x" id="oX">×</button></div>
+      <div class="sh-body">
+        <label class="field"><span>Workspace code</span><input class="mono" id="teamCodeIn" value="${esc(teamId)}" maxlength="32"></label>
+        <div class="field"><span>Share link</span><div class="add-bar"><input class="mono" id="teamShareLink" value="${esc(shareUrl)}" readonly><button type="button" class="btn" id="copyTeamLink">Copy</button></div></div>
+      </div>
+      <div class="sh-foot"><button type="button" class="btn ghost" id="oCancel">Cancel</button><button type="button" class="btn primary" id="saveTeamBtn">Switch</button></div>
+    </div>
+  </div>`;
+}
+
+$("#sheetRoot").addEventListener("input", e => {
+  if (!sheet) return;
+  const t = e.target;
+  if (sheet.mode === "team" && t.id === "teamCodeIn") {
+    const clean = t.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "general-ward";
+    const linkEl = $("#teamShareLink");
+    if (linkEl) linkEl.value = `${window.location.origin}${window.location.pathname}#${clean}`;
+    return;
+  }
+  if (sheet.mode === "outcome") {
+    if (t.dataset.fudate && sheet.D.followUps[t.dataset.fudate]) { sheet.D.followUps[t.dataset.fudate].date = t.value; return; }
+    if (t.dataset.fusection && sheet.D.followUps[t.dataset.fusection]) { sheet.D.followUps[t.dataset.fusection].section = t.value; return; }
+    if (t.dataset.fuplan && sheet.D.followUps[t.dataset.fuplan]) { sheet.D.followUps[t.dataset.fuplan].plan = t.value; return; }
+    if (t.dataset.d) { sheet.D[t.dataset.d] = t.value; if (t.dataset.d === "cause" && sheet.codBox) sheet.codBox.schedule(); }
+    if (t.id === "sDx") { patch(sheet.pid, { dx: t.value }); sheet.dxBox.schedule(); }
+  }
+});
+
+$("#sheetRoot").addEventListener("change", e => {
+  if (!sheet || sheet.mode !== "outcome") return;
+  const t = e.target;
+  if (t.dataset.fudate && sheet.D.followUps[t.dataset.fudate]) { sheet.D.followUps[t.dataset.fudate].date = t.value; return; }
+  if (t.dataset.d) sheet.D[t.dataset.d] = t.value;
+  if (t.name === "prev") { sheet.D.preventable = t.value; $("#facSec").hidden = t.value !== "yes"; drawFactors(); }
+});
+
+$("#sheetRoot").addEventListener("click", e => {
+  if (!sheet) return;
+  const t = e.target;
+  if (t.closest("#oCancel") || t.closest("#oX") || t.id === "oScrim") { closeSheet(); return; }
+  if (sheet.mode === "users") {
+    const rmUser = t.closest("[data-removeuser]");
+    if (rmUser && typeof window.deactivateRosterUser === "function") {
+      window.deactivateRosterUser(rmUser.dataset.removeuser);
+      toast("Clinician deactivated from active roster");
+      return;
+    }
+    const sw = t.closest("[data-switchuser]");
+    if (sw) {
+      const roster = typeof window.getMergedRoster === "function" ? window.getMergedRoster() : [];
+      const found = roster.find(u => u.id === sw.dataset.switchuser);
+      if (found && typeof window.setCurrentClinician === "function") {
+        window.setCurrentClinician(found);
+        closeSheet();
+        toast(`Signed in as ${window.formatClinicianBadge(found)}`);
+      }
+      return;
+    }
+    if (t.closest("#sheetAddUserBtn")) {
+      const nm = ($("#sheetNewUserName")?.value || "").trim();
+      const rl = ($("#sheetNewUserRole")?.value || "Medical Officer").trim();
+      if (!nm) { $("#sheetNewUserName")?.focus(); return; }
+      const newUser = { id: "usr-" + uid(), name: str(nm, 60), role: str(rl, 40), ts: Date.now() };
+      if (typeof window.registerCloudRosterUser === "function") window.registerCloudRosterUser(newUser);
+      if (typeof window.setCurrentClinician === "function") window.setCurrentClinician(newUser);
+      closeSheet();
+      toast(`Added & signed in as ${window.formatClinicianBadge(newUser)}`);
+    }
+    return;
+  }
+  if (sheet.mode === "pdfview") {
+    if (t.closest("#pdfModalPrint")) { window.print(); return; }
+    if (t.closest("#pdfModalDownload") && P[sheet.pid]) { downloadSummaryPdf(P[sheet.pid]); return; }
+    return;
+  }
+  if (sheet.mode === "team") {
+    if (t.closest("#copyTeamLink")) { copyTextFallback($("#teamShareLink").value); toast("Workspace link copied"); return; }
+    if (t.closest("#saveTeamBtn")) {
+      const raw = $("#teamCodeIn").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      if (raw.length < 2) { toast("Enter at least 2 characters."); return; }
+      teamId = raw; window.location.hash = teamId; saveUi(); closeSheet(); subscribeTeam(); toast(`Workspace: ${teamId}`);
+    }
+    return;
+  }
+  const ty = t.closest("[data-type]");
+  if (ty) { sheet.D.type = ty.dataset.type; drawSheet(); return; }
+  if (t.closest("#oSave")) { saveOutcome(false); return; }
+  if (t.closest("#oSaveViewPdf")) { saveOutcome(true); return; }
+  if (t.closest("#addFollowUpSec")) { sheet.D.followUps[uid()] = { date: "", section: "", plan: "", del: false, ts: Date.now() }; drawFollowUpSections(); return; }
+  const rfu = t.closest("[data-rmfu]");
+  if (rfu && sheet.D.followUps[rfu.dataset.rmfu]) { sheet.D.followUps[rfu.dataset.rmfu].del = true; drawFollowUpSections(); return; }
+  const rf = t.closest("[data-rmfac]");
+  if (rf) { sheet.D.factors[rf.dataset.rmfac].del = true; drawFactors(); return; }
+  if (t.closest("#addFac")) {
+    const inp = $("#newFac"), v = inp.value.trim();
+    if (!v) return;
+    sheet.D.factors[uid()] = { text: v.slice(0, 300), del: false, ts: Date.now() };
+    inp.value = "";
+    drawFactors();
+  }
+});
+
+// ---------- Menu & Backup ----------
+function arm(btn, label, action) {
+  const orig = btn.innerHTML;
+  let t = null;
+  btn.addEventListener("click", () => {
+    if (t) { clearTimeout(t); t = null; btn.innerHTML = orig; action(); return; }
+    btn.textContent = label;
+    t = setTimeout(() => { t = null; btn.innerHTML = orig; }, 3500);
+  });
+}
+
+arm($("#mNewDay"), "Tap again: clear all ticked plans", () => {
+  Object.values(P).filter(p => p.status === "active").forEach(p => {
+    const m = {}, ticked = plansOf(p).filter(x => x.done);
+    ticked.forEach(x => { m[x.id] = { del: true }; });
+    if (Object.keys(m).length) patch(p.id, { plans: m }, `New day: cleared ${ticked.length} ticked plan(s)`);
+  });
+  $("#menu").open = false;
+  render();
+  toast("Cleared ticked plans across all wards");
+});
+
+arm($("#mClearWardTicked"), "Tap again: clear ticked in this ward", () => {
+  const w = ward();
+  if (w) {
+    patientsOf(w.id).forEach(p => {
+      const m = {}, ticked = plansOf(p).filter(x => x.done);
+      ticked.forEach(x => { m[x.id] = { del: true }; });
+      if (Object.keys(m).length) patch(p.id, { plans: m }, `Cleared ${ticked.length} ticked plan(s)`);
+    });
+  }
+  $("#menu").open = false;
+  render();
+  toast("Cleared ticked plans in ward");
+});
+
+$("#mResetWards").addEventListener("click", () => {
+  ensureDefaultWards();
+  active = wardsList()[0]?.id || "ward-mer";
+  folder = null;
+  saveUi();
+  $("#menu").open = false;
+  render();
+  toast("Wards ordered: MER, C1, SSW, OUTLIERS");
+});
+
+$("#mTeam").addEventListener("click", () => { $("#menu").open = false; openTeamSheet(); });
+$("#activeUserBadge").addEventListener("click", () => openUsersSheet());
+$("#mSwitchUser").addEventListener("click", () => { $("#menu").open = false; openUsersSheet(); });
+$("#mTheme").addEventListener("click", () => {
+  const order = ["auto", "light", "dark"];
+  themePref = order[(order.indexOf(themePref) + 1) % order.length];
+  applyTheme();
+  saveUi();
+});
+
+function downloadBlob(filename, dataStr, mimeType) {
+  const blob = new Blob([dataStr], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$("#mExport").addEventListener("click", () => {
+  $("#menu").open = false;
+  downloadBlob(`ward-round-backup-${teamId}-${iso(0)}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), teamId, W, P }, null, 2), "application/json");
+  toast("Backup JSON downloaded");
+});
+
+$("#mImport").addEventListener("click", () => { $("#menu").open = false; $("#importInput").click(); });
+$("#mLock").addEventListener("click", () => { $("#menu").open = false; if (typeof window.lockApp === "function") window.lockApp(); });
+
+$("#importInput").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !parsed.W || !parsed.P) throw new Error("Invalid");
+    Object.keys(parsed.W).forEach(id => { const w = cleanWard(id, parsed.W[id]); if (w) createWard(w); });
+    Object.keys(parsed.P).forEach(id => { const p = cleanPatient(id, parsed.P[id]); if (p) createPatient(p); });
+    fixActive();
+    render();
+    toast("Backup imported");
+  } catch (err) { toast("Invalid backup file"); }
+});
+
+document.addEventListener("click", e => {
+  const m = $("#menu");
+  if (m && m.open && !m.contains(e.target)) m.open = false;
+});
+
+let toastT = null;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+// ---------- Boot ----------
+render();
+
+(async function initFirebase() {
+  try {
+    if (typeof __firebase_config === "undefined") { subscribeTeam(); return; }
+    const app = initializeApp(JSON.parse(__firebase_config));
+    const auth = getAuth(app);
+    db = getFirestore(app);
+    if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+      authUser = (await signInWithCustomToken(auth, __initial_auth_token)).user;
+    } else {
+      authUser = (await signInAnonymously(auth)).user;
+    }
+    subscribeTeam();
+  } catch (err) {
+    db = null;
+    authUser = null;
+    subscribeTeam();
+  }
+})();
+</script>
+</body>
+</html>
